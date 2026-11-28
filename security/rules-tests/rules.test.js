@@ -6,7 +6,6 @@ import {
   assertSucceeds
 } from '@firebase/rules-unit-testing';
 import {
-  collection,
   doc,
   getDoc,
   setDoc,
@@ -75,6 +74,28 @@ describe('Firestore baseline access', () => {
 describe('Known Firestore authorization gaps (expected failures)', () => {
   // These tests are deliberately marked as expected failures. They document current
   // vulnerabilities without making the initial CI baseline permanently red.
+
+  it.fails('prevents a user from assigning themselves an administrator role', async () => {
+    await assertFails(setDoc(doc(signedIn('self-promoted').firestore(), 'users', 'self-promoted'), {
+      displayName: 'Self promoted', role: 'admin'
+    }));
+  });
+
+  it.fails('prevents a showroom owner from transferring a listing to another showroom by direct update', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'dealers', 'showroom-a'), {
+        name: 'Showroom A', ownerUid: 'owner-a', description: 'A'
+      });
+      await setDoc(doc(context.firestore(), 'listings', 'car-a'), {
+        title: 'Car A', price: 100, dealerId: 'showroom-a', assignedSalesRepId: 'owner-a'
+      });
+    });
+
+    await assertFails(updateDoc(doc(signedIn('owner-a').firestore(), 'listings', 'car-a'), {
+      dealerId: 'showroom-b'
+    }));
+  });
+
   it.fails('prevents a signed-in user from creating an audit log', async () => {
     await assertFails(setDoc(doc(signedIn('attacker').firestore(), 'auditLogs', 'forged'), {
       actorUid: 'attacker', action: 'admin_approved_listing'
