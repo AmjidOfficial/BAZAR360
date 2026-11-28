@@ -18,7 +18,6 @@ import {
 } from 'firebase/storage';
 
 const projectId = 'demo-bazar360-security';
-const databaseId = 'ai-studio-bazar360online-90162156-e44d-d2853657a61e';
 let testEnv;
 
 beforeAll(async () => {
