@@ -1,0 +1,40 @@
+name: Firebase Security Rules Tests
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules"
+      - "storage.rules"
+      - "firebase.emulator.json"
+      - "security/rules-tests/**"
+      - ".github/workflows/security-rules-tests.yml"
+  push:
+    branches:
+      - main
+      - "docs/bazar360-2.0-architecture"
+    paths:
+      - "firestore.rules"
+      - "storage.rules"
+      - "firebase.emulator.json"
+      - "security/rules-tests/**"
+      - ".github/workflows/security-rules-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rules-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: security/rules-tests/package.json
+      - name: Install isolated security test dependencies
+        working-directory: security/rules-tests
+        run: npm install --no-audit --no-fund
+      - name: Run Firestore and Storage emulator tests
+        run: npx --prefix security/rules-tests firebase emulators:exec --config firebase.emulator.json --only firestore,storage --project demo-bazar360-security "npm --prefix security/rules-tests test"
