@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Moon, Sun, Home, PlusCircle, Grid, Store, User, LogIn, X, ShieldCheck, MapPin, Gauge, Fuel, Milestone, Star, Award, DollarSign, Send, Hourglass, Bell, Sparkles, Car, MessageSquare, Headphones, QrCode, Heart, Copy, ExternalLink, Share2, Users, Phone, ArrowLeft } from 'lucide-react';
+import { Moon, Sun, Home, PlusCircle, Grid, Store, User, LogIn, X, ShieldCheck, MapPin, Search, Gauge, Fuel, Milestone, Star, Award, DollarSign, Send, Hourglass, Bell, Sparkles, Car, MessageSquare, Headphones, QrCode, Heart, Copy, ExternalLink, Share2, Users, Phone, ArrowLeft } from 'lucide-react';
 import { CarListing, Dealer, Review } from './types';
 
 
@@ -1451,15 +1451,43 @@ function App() {
               <AnimatedLogoCycler />
             </div>
 
+            {/* Marketplace search: submit opens the existing search experience. */}
+            <form
+              role="search"
+              aria-label={lang === 'ur' ? 'گاڑیاں تلاش کریں' : 'Search the marketplace'}
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSetTab('search');
+              }}
+              className="hidden lg:flex flex-1 max-w-[430px] min-w-[220px] items-center gap-2 mx-5 rounded-xl border border-[var(--color-border-main)] bg-[var(--color-bg-secondary)]/90 px-3 py-2 focus-within:border-[var(--color-accent-main)] focus-within:ring-2 focus-within:ring-[var(--color-accent-main)]/20 transition-all"
+            >
+              <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={lang === 'ur' ? 'گاڑی، برانڈ یا ماڈل تلاش کریں' : 'Search cars, brands or models'}
+                aria-label={lang === 'ur' ? 'تلاش' : 'Search cars, brands or models'}
+                className="w-full min-w-0 bg-transparent text-sm text-[var(--color-text-header)] placeholder:text-[var(--color-text-muted)] outline-none"
+              />
+              <span className="hidden xl:inline-flex shrink-0 items-center gap-1 border-l border-[var(--color-border-main)] pl-3 text-[10px] font-semibold text-[var(--color-text-muted)] whitespace-nowrap">
+                <MapPin size={12} aria-hidden="true" />
+                All Pakistan
+              </span>
+              <button type="submit" className="shrink-0 rounded-lg bg-[#087EBC] hover:bg-[#066A9F] px-3 py-2 text-xs font-bold text-white transition-colors">
+                {lang === 'ur' ? 'تلاش' : 'Search'}
+              </button>
+            </form>
+
             {/* Main Desktop Tabs */}
-            <nav className="flex items-center gap-5">
+            <nav className="flex items-center gap-4">
               <button onClick={() => setTab('inventory')} className={`text-[11px] font-black uppercase tracking-wider transition-colors ${currentTab === 'inventory' ? 'text-[var(--color-accent-main)]' : 'text-text-muted hover:text-[var(--color-text-header)]'}`}>Inventory</button>
               <button onClick={() => setTab('dealers')} className={`text-[11px] font-black uppercase tracking-wider transition-colors ${currentTab === 'dealers' ? 'text-[var(--color-accent-main)]' : 'text-text-muted hover:text-[var(--color-text-header)]'}`}>Showrooms</button>
               
               {/* Prominent CTA for Post Ad */}
               <button
                 onClick={() => setTab('sell')}
-                className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-[var(--color-text-header)] rounded-lg text-[11px] font-mono font-black tracking-wider uppercase transition-all shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer"
+                className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#087EBC] to-[#F28A45] hover:from-[#066A9F] hover:to-[#D96E2D] text-[var(--color-text-header)] rounded-lg text-[11px] font-mono font-black tracking-wider uppercase transition-all shadow-lg shadow-[#087EBC]/20 active:scale-95 cursor-pointer"
               >
                 <PlusCircle size={14} />
                 <span>Post Ad</span>
