@@ -1525,7 +1525,7 @@ function App() {
               ) : (
                 <button 
                   onClick={() => setIsAuthModalOpen(true)} 
-                  className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-text-main hover:text-[var(--color-text-header)] transition-colors bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 px-3.5 py-1.5 rounded-xl shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer border border-amber-300/30"
+                  className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-text-main hover:text-[var(--color-text-header)] transition-colors bg-gradient-to-r from-[#087EBC] to-[#F28A45] hover:from-[#066A9F] hover:to-[#D96E2D] px-3.5 py-1.5 rounded-xl shadow-lg shadow-[#087EBC]/20 active:scale-95 cursor-pointer border border-amber-300/30"
                 >
                   <LogIn size={13} className="stroke-[2.5]" />
                   <span>Login / Register</span>
@@ -1554,6 +1554,47 @@ function App() {
 
             </nav>
           </header>
+        )}
+
+        {/* Compact mobile marketplace header with the same live search state. */}
+        {currentTab !== 'dealer-storefront' && (
+          <div className="md:hidden sticky top-0 z-50 w-full max-w-7xl mx-auto px-3 py-3 mb-3 bg-[var(--color-bg-primary)]/95 backdrop-blur-xl border-b border-[var(--color-border-main)]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <button type="button" onClick={() => handleSetTab('home')} aria-label="Bazar360 home" className="shrink-0">
+                <Bazar360Logo variant="header" size="sm" theme="dark" showTagline={false} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetTab('sell')}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#087EBC] to-[#F28A45] px-3 py-2 text-xs font-extrabold text-white shadow-md"
+              >
+                <PlusCircle size={15} />
+                {lang === 'ur' ? 'اشتہار لگائیں' : 'Post Ad'}
+              </button>
+            </div>
+            <form
+              role="search"
+              aria-label={lang === 'ur' ? 'مارکیٹ پلیس تلاش کریں' : 'Search the marketplace'}
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSetTab('search');
+              }}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-border-main)] bg-[var(--color-bg-secondary)] px-3 focus-within:border-[var(--color-accent-main)] focus-within:ring-2 focus-within:ring-[var(--color-accent-main)]/20"
+            >
+              <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={lang === 'ur' ? 'گاڑی، برانڈ یا ماڈل تلاش کریں' : 'Search cars, brands or models'}
+                aria-label={lang === 'ur' ? 'تلاش' : 'Search cars, brands or models'}
+                className="w-full min-w-0 bg-transparent text-sm text-[var(--color-text-header)] placeholder:text-[var(--color-text-muted)] outline-none"
+              />
+              <button type="submit" aria-label={lang === 'ur' ? 'تلاش کریں' : 'Search'} className="shrink-0 rounded-lg bg-[#087EBC] p-2 text-white">
+                <Search size={16} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
         )}
 
         {/* Hero Console (Redesigned with Premium Dark Pairings) */}
