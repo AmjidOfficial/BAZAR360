@@ -31,6 +31,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { getOptimizedUrl } from './lib/cloudinaryService';
 
 import Footer from './components/Footer';
+import Bazar360Logo from './components/Bazar360Logo';
 import NavigationAudit from './components/NavigationAudit';
 import AuthModal from './components/AuthModal';
 import LogoutConfirmModal from './components/LogoutConfirmModal';
@@ -75,23 +76,12 @@ import { SplashOnboardingModal } from './components/SplashOnboardingModal';
 
 function AnimatedLogoCycler() {
   return (
-    <div className="flex items-center gap-2.5 group cursor-pointer select-none">
-      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0047AB] via-blue-600 to-red-600 p-0.5 shadow-lg shadow-blue-900/40 group-hover:shadow-red-500/30 transition-all duration-300 shrink-0">
-        <div className="w-full h-full bg-bg-primary rounded-[10px] flex items-center justify-center relative overflow-hidden">
-          <span className="font-display font-black text-lg text-[var(--color-text-header)] tracking-tighter group-hover:scale-110 transition-transform duration-300">B</span>
-          <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full animate-ping" />
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <span className="font-display font-black text-xl sm:text-2xl tracking-tighter text-[var(--color-text-header)] uppercase flex items-center gap-1 leading-none">
-          BAZAR<span className="text-[#CC0000] font-black">360</span>
-          <span className="text-[#0047AB] font-black text-[10px] px-1.5 py-0.5 rounded bg-blue-950/90 border border-blue-500/30 ml-1 tracking-widest">.ONLINE</span>
-        </span>
-        <span className="text-[8.5px] font-mono font-bold tracking-widest text-text-muted uppercase leading-none mt-0.5">
-          Verified Automotive Marketplace
-        </span>
-      </div>
-    </div>
+    <Bazar360Logo
+      variant="header"
+      size="md"
+      theme="dark"
+      showTagline={true}
+    />
   );
 }
 
