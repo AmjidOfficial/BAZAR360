@@ -120,7 +120,7 @@ npm run preview
 npm run deploy
 ```
 
-Before production deployment, configure the secrets and GitHub Actions variables listed in [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md). Keep the Firebase Hosting workflow manual as a rollback path until the Worker and custom domain pass the production checks.
+Before production deployment, configure the Worker secrets and Cloudflare Workers Builds settings listed in [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md). Keep the Firebase Hosting workflow manual as a rollback path until the Worker and custom domain pass the production checks.
 
 ---
 *Developed under the guidance of the Founder, Muhammad Amjid, and the Bazar360 Dev Team.*
