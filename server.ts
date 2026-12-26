@@ -41,7 +41,7 @@ if (getApps().length === 0) {
 // App Check Validation Middleware
 const appCheckVerification = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const appCheckToken = req.header("X-Firebase-AppCheck");
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = getRuntimeEnv("NODE_ENV") === "production";
 
   if (!appCheckToken) {
     if (isProd) {
@@ -113,7 +113,7 @@ async function sha1Hex(value: string): Promise<string> {
 
 function getGeminiClient(): GoogleGenAI {
   if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
+    const key = getRuntimeEnv("GEMINI_API_KEY");
     if (!key) {
       throw new Error("GEMINI_API_KEY environment variable is not defined.");
     }
@@ -743,9 +743,9 @@ Your task is to translate any incoming text block beautifully and accurately int
         }
       }
 
-      const cloudName = process.env.VITE_CLOUDINARY_CLOUD_NAME || "me634xd0";
-      const apiKey = process.env.VITE_CLOUDINARY_API_KEY || "165721653511945";
-      const apiSecret = process.env.CLOUDINARY_API_SECRET;
+      const cloudName = getRuntimeEnv("VITE_CLOUDINARY_CLOUD_NAME") || "me634xd0";
+      const apiKey = getRuntimeEnv("VITE_CLOUDINARY_API_KEY") || "165721653511945";
+      const apiSecret = getRuntimeEnv("CLOUDINARY_API_SECRET");
 
       if (!apiSecret) {
         console.warn("[Cloudinary Delete] CLOUDINARY_API_SECRET is not configured on server.");
@@ -803,13 +803,13 @@ Your task is to translate any incoming text block beautifully and accurately int
         return res.status(400).json({ success: false, error: "fileData parameter is required" });
       }
 
-      const cloudName = process.env.VITE_CLOUDINARY_CLOUD_NAME || "me634xd0";
-      const uploadPreset = process.env.VITE_CLOUDINARY_UPLOAD_PRESET || "bazar360_upload";
-      const apiKey = process.env.VITE_CLOUDINARY_API_KEY || "165721653511945";
+      const cloudName = getRuntimeEnv("VITE_CLOUDINARY_CLOUD_NAME") || "me634xd0";
+      const uploadPreset = getRuntimeEnv("VITE_CLOUDINARY_UPLOAD_PRESET") || "bazar360_upload";
+      const apiKey = getRuntimeEnv("VITE_CLOUDINARY_API_KEY") || "165721653511945";
       // Once this is set the proxy signs its uploads, which is what allows the Cloudinary
       // preset to be switched from "unsigned" to "signed" and stop anonymous uploads.
       // While it is unset the request stays unsigned, exactly as before.
-      const apiSecret = process.env.CLOUDINARY_API_SECRET;
+      const apiSecret = getRuntimeEnv("CLOUDINARY_API_SECRET");
 
       const uploadParams: Record<string, string> = {
         upload_preset: uploadPreset,
