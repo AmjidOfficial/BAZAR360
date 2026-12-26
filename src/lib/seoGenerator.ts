@@ -1,8 +1,8 @@
-import { getApps, initializeApp, getApp, App } from 'firebase-admin/app';
-import { getFirestore, Firestore } from 'firebase-admin/firestore';
+import { getApps, initializeApp, getApp, getFirestore } from '../../worker/firebase-admin-compat';
+import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase Admin (lazy)
-let app: App;
+let app: any;
 if (getApps().length === 0) {
   try {
     app = initializeApp();
@@ -13,8 +13,23 @@ if (getApps().length === 0) {
   app = getApp();
 }
 
-const db: Firestore = getFirestore(app);
+const db: any = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeJsonLd(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+}
 function ensureAbsoluteUrl(url: string | undefined): string {
   if (!url) return '';
   if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) {
@@ -31,7 +46,8 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
     }
     const dealer = dealerDoc.data() as any;
 
-    const title = `${dealer.name} - Verified Showroom | Bazar360 Online`;
+    const dealerName = dealerName || 'Verified Showroom';
+    const title = `${dealerName} - Verified Showroom | Bazar360 Online`;
     const description = dealer.subtitle || dealer.description || `Browse active pre-owned vehicle stock and contact ${dealer.name} directly on Bazar360.online.`;
     // Showroom shares prioritize Showroom Logo for clear branding preview
     const rawImage = dealer.logoUrl || dealer.logo || dealer.avatarUrl || dealer.coverImage;
@@ -107,22 +123,22 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
     ];
 
     return `
-      <title>${title}</title>
-      <meta name="description" content="${description}" />
+      <title>${escapeHtml(title)}</title>
+      <meta name="description" content="${escapeHtml(description)}" />
       <meta property="og:site_name" content="Bazar360 Online" />
       <meta property="og:title" content="${title}" />
       <meta property="og:description" content="${description}" />
-      <meta property="og:image" content="${imageUrl}" />
+      <meta property="og:image" content="${escapeHtml(imageUrl)}" />
       <meta property="og:image:secure_url" content="${imageUrl}" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:url" content="${url}" />
+      <meta property="og:url" content="${escapeHtml(url)}" />
       <meta property="og:type" content="website" />
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content="${title}" />
       <meta name="twitter:description" content="${description}" />
       <meta name="twitter:image" content="${imageUrl}" />
-      <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+      <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
     `;
   } catch (e) {
     console.error('[SEO Generator] Error generating dealer SEO:', e);
@@ -138,9 +154,9 @@ export async function generateVehicleSeo(vehicleId: string): Promise<string> {
     }
     const car = carDoc.data() as any;
 
-    const title = `${car.make} ${car.model} ${car.year} for sale | Bazar360 Online`;
+    const title = `${escapeHtml(car.make)} ${escapeHtml(car.model)} ${escapeHtml(car.year)} for sale | Bazar360 Online`;
     const formattedPrice = car.price ? `PKR ${(car.price / 100000).toFixed(1)} Lakh` : 'Inquire Price';
-    const description = `For Sale: ${car.title || `${car.make} ${car.model}`} (${car.year}) - ${formattedPrice}. ${car.condition || 'Used'} condition. Direct WhatsApp connection on Bazar360.online.`;
+    const description = `For Sale: ${car.title || `${car.make} ${car.model}`} (${car.year}) - ${formattedPrice}. ${escapeHtml(car.condition || 'Used')} condition. Direct WhatsApp connection on Bazar360.online.`;
     
     // Vehicle shares prioritize Main/Full vehicle picture
     const rawImage = car.imageUrl || (car.images && car.images[0]);
