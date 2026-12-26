@@ -69,6 +69,20 @@ jobs:
           curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/ > /tmp/bazar360-index.html
           grep -q 'id="root"' /tmp/bazar360-index.html
 
+          API_STATUS="$(curl --silent --show-error --output /tmp/bazar360-api.json --write-out "%{http_code}" --max-time 5 -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8787/api/ai/marketing-engine)"
+          if [ "$API_STATUS" != "401" ]; then
+            echo "Expected App Check to reject the unauthenticated API smoke test, got HTTP $API_STATUS"
+            cat /tmp/bazar360-api.json
+            cat /tmp/bazar360-worker.log
+            exit 1
+          fi
+
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/robots.txt > /tmp/bazar360-robots.txt
+          grep -q 'User-agent' /tmp/bazar360-robots.txt
+
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/dealers/smoke-test > /tmp/bazar360-seo.html
+          grep -q 'id="root"' /tmp/bazar360-seo.html
+
   firebase_rollback:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
