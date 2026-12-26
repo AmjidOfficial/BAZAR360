@@ -5,7 +5,7 @@ import { createApp } from "../server";
 
 const app = await createApp({ assets: workerEnv.ASSETS });
 const server = createServer(app);
-server.listen(8787);
+server.listen(3000);
 
 type WorkerEnvironment = {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -117,7 +117,7 @@ export default {
 
     if (shouldUseExpress) {
       const startedAt = Date.now();
-      const response = await handleAsNodeRequest(8787, request, env, ctx);
+      const response = await handleAsNodeRequest(3000, request, env, ctx);
 
       if (
         url.pathname === "/api/ai/marketing-engine" ||
