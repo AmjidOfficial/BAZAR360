@@ -298,32 +298,74 @@ export const FieldValue = {
   }
 };
 
+let cachedFirebaseAuthKeys: { keys: Json[]; expiresAt: number } | null = null;
+
+async function getFirebaseAuthJwks(): Promise<Json[]> {
+  if (cachedFirebaseAuthKeys && cachedFirebaseAuthKeys.expiresAt > Date.now()) {
+    return cachedFirebaseAuthKeys.keys;
+  }
+  const response = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+  if (!response.ok) throw new Error("Unable to fetch Firebase Authentication public keys.");
+  const body = await response.json() as { keys: Json[] };
+  cachedFirebaseAuthKeys = {
+    keys: body.keys || [],
+    expiresAt: Date.now() + 6 * 60 * 60 * 1000
+  };
+  return cachedFirebaseAuthKeys.keys;
+}
+
+async function verifyFirebaseIdToken(idToken: string): Promise<Json> {
+  const parts = idToken.split(".");
+  if (parts.length !== 3) throw new Error("Malformed Firebase ID token.");
+  const header = decodeBase64UrlJson(parts[0]);
+  const claims = decodeBase64UrlJson(parts[1]);
+  if (header.alg !== "RS256" || header.typ !== "JWT" || typeof header.kid !== "string") {
+    throw new Error("Unsupported Firebase ID token header.");
+  }
+
+  let keys = await getFirebaseAuthJwks();
+  let jwk = keys.find((key) => key.kid === header.kid);
+  if (!jwk) {
+    cachedFirebaseAuthKeys = null;
+    keys = await getFirebaseAuthJwks();
+    jwk = keys.find((key) => key.kid === header.kid);
+  }
+  if (!jwk) throw new Error("Unknown Firebase ID token signing key.");
+
+  const publicKey = await crypto.subtle.importKey(
+    "jwk",
+    jwk as JsonWebKey,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["verify"]
+  );
+  const signature = parts[2].replace(/-/g, "+").replace(/_/g, "/");
+  const paddedSignature = signature + "=".repeat((4 - signature.length % 4) % 4);
+  const signatureBytes = Uint8Array.from(atob(paddedSignature), (char) => char.charCodeAt(0));
+  const validSignature = await crypto.subtle.verify(
+    "RSASSA-PKCS1-v1_5",
+    publicKey,
+    signatureBytes,
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  );
+  if (!validSignature) throw new Error("Invalid Firebase ID token signature.");
+
+  const projectId = PROJECT_ID();
+  const now = Math.floor(Date.now() / 1000);
+  if (claims.iss !== "https://securetoken.google.com/" + projectId) throw new Error("Invalid Firebase ID token issuer.");
+  if (claims.aud !== projectId) throw new Error("Invalid Firebase ID token audience.");
+  if (typeof claims.exp !== "number" || claims.exp <= now) throw new Error("Expired Firebase ID token.");
+  if (typeof claims.iat !== "number" || claims.iat > now + 300) throw new Error("Invalid Firebase ID token issue time.");
+  if (typeof claims.auth_time !== "number" || claims.auth_time > now + 300) throw new Error("Invalid Firebase ID token authentication time.");
+  if (typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 128) throw new Error("Invalid Firebase ID token subject.");
+
+  return { ...claims, uid: claims.sub, sub: claims.sub };
+}
+
 export function getAuth(): any {
   return {
     async verifyIdToken(idToken: string) {
-      const key = API_KEY();
-      if (!key) throw new Error("FIREBASE_API_KEY is not configured.");
-      const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${key}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken })
-      });
-      if (!response.ok) throw new Error("Firebase ID token verification failed.");
-      const data = await response.json() as any;
-      const user = data.users?.[0];
-      if (!user) throw new Error("Firebase user not found.");
-      let custom: Json = {};
-      try { custom = user.customAttributes ? JSON.parse(user.customAttributes) : {}; } catch {}
-      return {
-        uid: user.localId,
-        sub: user.localId,
-        email: user.email,
-        email_verified: user.emailVerified === true,
-        name: user.displayName,
-        picture: user.photoUrl,
-        role: custom.role,
-        ...custom
-      };
+      return verifyFirebaseIdToken(idToken);
     },
     async setCustomUserClaims(uid: string, claims: Json) {
       const token = await googleAccessToken();
