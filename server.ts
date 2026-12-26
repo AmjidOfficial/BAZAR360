@@ -27,13 +27,13 @@ const SELF_ASSIGNABLE_ROLES = [
   'Marketing'
 ];
 
-// Initialize Firebase Admin SDK using applet configurations
+// Initialize the Cloudflare-compatible Firebase REST adapter using applet configuration
 if (getApps().length === 0) {
   try {
     initializeApp({
       projectId: firebaseConfig.projectId,
     });
-    console.log("[App Check Shield] Firebase Admin initialized successfully.");
+    console.log("[App Check Shield] Firebase REST adapter initialized successfully.");
   } catch (error: any) {
     console.warn("[App Check Shield] Firebase Admin failed to initialize:", error.message || error);
   }
