@@ -65,9 +65,13 @@ interface ViewProps {
 
 `App.tsx` is the only place that wires `currentUser`, `lang`, and data into views. Pass `currentUser` down whenever a view needs to gate privileged UI — do not read auth state independently inside a view.
 
-### Backend (`server.ts`)
+### Backend (`server.ts` + Cloudflare Worker)
 
-Express server that also serves the built SPA. Two middlewares guard `/api`:
+`server.ts` exports the Express API through `createApp()`. Local development attaches Vite in `dev-server.ts`. Production runs the same API through `worker/index.ts` using Cloudflare's Node HTTP bridge, while Workers Static Assets serves the React SPA.
+
+Server-side Firebase calls use `worker/firebase-admin-compat.ts`, which calls Firebase Auth and Firestore REST APIs. Do not re-introduce the official `firebase-admin` SDK into the Worker bundle: its Firestore transport depends on gRPC, which is not available in Workers.
+
+Two middlewares guard `/api`:
 
 | Middleware | Purpose |
 |------------|---------|
@@ -76,7 +80,7 @@ Express server that also serves the built SPA. Two middlewares guard `/api`:
 
 App Check is client-attestation, **not** user identity. Any endpoint that writes data with the Admin SDK, reads non-public data, or assigns a role must also use `requireAuth` and derive the user from `req.user` — never from the request body.
 
-**`/api/*` is not reachable in production.** The deploy workflow publishes static Hosting files only (see [Deployment](#deployment)), so neither middleware, nor any endpoint, nor the `role` claim minted by `POST /api/user/register` exists on the live site. Everything in `server.ts` is inert there until the Express process is hosted somewhere — treat it as the intended design for that move, not as a live control, and never rely on a server-side check to be currently enforcing anything.
+**Production API routing is provided by the Cloudflare Worker.** API security is only active after the Worker is deployed with the required Firebase service-account and App Check permissions. Verify the deployed endpoints before moving the custom domain.
 
 `server.ts` imports `src/lib/*` modules via **dynamic `await import()`** (e.g. `./src/lib/leads`, `./src/lib/seoGenerator`). These are invisible to `from`-based import greps — do not treat unreferenced-looking `src/lib` files as dead until you have grepped for both `from` and `import(`.
 
@@ -199,11 +203,14 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<Cloudinary upload preset>
 
 ## Deployment
 
-- **Host**: Firebase Hosting project `bazar360-2026`, serving the static `dist/` bundle at https://bazar360.online (CNAME in repo root is for the gh-pages fallback)
-- **Build**: `npm run build` → `vite build` + `esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=dist/server.cjs`
-- **CI**: `.github/workflows/firebase-deploy.yml` runs on every push to `main`, builds, then calls `FirebaseExtended/action-hosting-deploy` with `channelId: live`. That action deploys **Hosting only** — it does not touch Firestore rules, indexes, or functions, and it does not run `dist/server.cjs`.
-- **`npm run deploy`** → `gh-pages -d dist` publishes the same static files to the `gh-pages` branch. Equally static-only.
-- **Firestore rules are a manual step**:
+- **Host**: Cloudflare Worker `bazar360`, with Workers Static Assets serving `dist/`.
+- **Build**: `npm run build` → Vite builds the React SPA. Wrangler bundles `worker/index.ts` and the Express API at deploy time.
+- **CI**: `.github/workflows/deploy-cloudflare.yml` validates pull requests and deploys pushes to `main` using Cloudflare API credentials.
+- **Firebase Hosting**: `.github/workflows/firebase-deploy.yml` is manual-only and retained as a rollback path. Do not re-enable automatic Firebase Hosting deploys while Cloudflare is production.
+- **Worker secrets**: `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and `CLOUDINARY_API_SECRET` must be configured in Cloudflare. See [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md).
+- **Static routing**: `wrangler.jsonc` binds `./dist` to `ASSETS` and uses SPA fallback. API, health, robots, and sitemap paths run through the Worker.
+- **Tracing**: the OTLP binding is enabled. AI request spans include metadata only, never prompts or response content.
+- **Firestore rules are still a manual step**:
   ```bash
   npx firebase deploy --only firestore:rules --project bazar360-2026
   ```
