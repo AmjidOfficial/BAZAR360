@@ -73,7 +73,7 @@ export interface ScrapeSocialsResponse {
 }
 
 /**
- * Safely fetches the current Firebase App Check token to protect our local backend.
+ * Safely fetches the current Firebase App Check token to protect the Cloudflare Worker API.
  */
 async function getAppCheckHeader(): Promise<Record<string, string>> {
   if (!appCheck) {
@@ -170,7 +170,7 @@ export async function callAiTranslate(text: string, targetLanguage = 'Urdu'): Pr
 }
 
 /**
- * Register User Profile and optional Showroom via Secure full-stack Admin SDK backend
+ * Register User Profile and optional Showroom via the secure Cloudflare Worker API
  */
 export async function callRegisterUser(
   profile: any, 
@@ -202,7 +202,7 @@ export async function callRegisterUser(
 }
 
 /**
- * Synchronize leads or inventory to Google Sheets via secure full-stack backend
+ * Synchronize leads or inventory through the secure Worker API
  */
 export async function callGoogleSheetsSync(payload: {
   spreadsheetId: string;
