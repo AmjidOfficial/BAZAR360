@@ -1202,7 +1202,22 @@ Your task is to translate any incoming text block beautifully and accurately int
         }
 
         if (metaTags) {
-          html = html.replace(/<title>[\s\S]*?<\/title>/i, "");
+          const defaultSeoTags = [
+            /<title>[\s\S]*?<\/title>/i,
+            /<meta name="description"[^>]*>/i,
+            /<meta property="og:title"[^>]*>/i,
+            /<meta property="og:description"[^>]*>/i,
+            /<meta property="og:image"[^>]*>/i,
+            /<meta property="og:image:secure_url"[^>]*>/i,
+            /<meta property="og:image:width"[^>]*>/i,
+            /<meta property="og:image:height"[^>]*>/i,
+            /<meta property="og:url"[^>]*>/i,
+            /<meta name="twitter:card"[^>]*>/i,
+            /<meta name="twitter:title"[^>]*>/i,
+            /<meta name="twitter:description"[^>]*>/i,
+            /<meta name="twitter:image"[^>]*>/i
+          ];
+          for (const pattern of defaultSeoTags) html = html.replace(pattern, "");
           html = html.replace("</head>", metaTags + "\n</head>");
         }
 
