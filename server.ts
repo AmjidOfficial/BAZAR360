@@ -1,16 +1,9 @@
 import express from "express";
-import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
-import dotenv from "dotenv";
-import { getApps, initializeApp, getApp } from "firebase-admin/app";
-import { getAppCheck } from "firebase-admin/app-check";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getApps, initializeApp, getApp, getAppCheck, getAuth, getFirestore, FieldValue } from "./worker/firebase-admin-compat";
 import crypto from "crypto";
 import firebaseConfig from "./firebase-applet-config.json";
 
-dotenv.config();
 
 // Server-side source of truth for administrator identity. Mirrors src/lib/permissions.ts.
 // Verified against the ID token email claim, which cannot be spoofed by the client.
@@ -165,9 +158,8 @@ async function executeWithRetry<T>(
   }
 }
 
-async function startServer() {
+export async function createApp() {
   const app = express();
-  const PORT = 3000;
 
   app.use(express.json({ limit: '25mb' }));
 
@@ -1189,46 +1181,6 @@ Your task is to translate any incoming text block beautifully and accurately int
     }
   });
 
-  // Vite development middleware vs Static Production files serving
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', async (req, res) => {
-      const filePath = path.join(distPath, 'index.html');
-      let html = await import("fs/promises").then(fs => fs.readFile(filePath, 'utf8'));
-
-      if (req.path.startsWith('/dealers/') || req.path.startsWith('/showroom/')) {
-        const dealerId = req.path.split('/')[2];
-        if (dealerId) {
-          const { generateDealerSeo } = await import("./src/lib/seoGenerator");
-          const metaTags = await generateDealerSeo(dealerId);
-          if (metaTags) {
-            html = html.replace('</head>', `${metaTags}\n</head>`);
-          }
-        }
-      } else if (req.path.startsWith('/vehicle/')) {
-        const vehicleId = req.path.split('/')[2];
-        if (vehicleId) {
-          const { generateVehicleSeo } = await import("./src/lib/seoGenerator");
-          const metaTags = await generateVehicleSeo(vehicleId);
-          if (metaTags) {
-            html = html.replace('</head>', `${metaTags}\n</head>`);
-          }
-        }
-      }
-      res.send(html);
-    });
-  }
-
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`BAZAR360 Server running on http://localhost:${PORT}`);
-  });
+  return app;
 }
 
-startServer();
