@@ -158,10 +158,60 @@ async function executeWithRetry<T>(
   }
 }
 
+function workerJsonBodyParser(req: any, res: any, next: any) {
+  const contentType = String(req.headers?.["content-type"] || "").toLowerCase();
+  const hasJsonBody = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
+    (contentType.includes("application/json") || contentType.includes("+json"));
+
+  if (!hasJsonBody) {
+    req.body = req.body || {};
+    return next();
+  }
+
+  const maxBytes = 25 * 1024 * 1024;
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  let tooLarge = false;
+
+  req.on("data", (chunk: any) => {
+    if (tooLarge) return;
+    const bytes = typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > maxBytes) {
+      tooLarge = true;
+      res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+      return;
+    }
+    chunks.push(bytes);
+  });
+
+  req.on("end", () => {
+    if (tooLarge || res.headersSent) return;
+    const body = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      body.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    try {
+      const text = new TextDecoder().decode(body);
+      req.body = text ? JSON.parse(text) : {};
+      next();
+    } catch {
+      res.status(400).json({ success: false, error: "Request body contains invalid JSON." });
+    }
+  });
+
+  req.on("error", (error: Error) => {
+    if (!res.headersSent) next(error);
+  });
+}
+
 export async function createApp(options: { assets?: { fetch(request: Request): Promise<Response> } } = {}) {
   const app = express();
 
-  app.use(express.json({ limit: '25mb' }));
+  app.use(workerJsonBodyParser);
 
   // Protect all API endpoints with Firebase App Check
   app.use("/api", appCheckVerification);
@@ -701,7 +751,7 @@ Your task is to translate any incoming text block beautifully and accurately int
   });
 
   // API 7b: Server-side Cloudinary Upload Proxy
-  app.post("/api/cloudinary/upload", express.json({ limit: '25mb' }), async (req, res) => {
+  app.post("/api/cloudinary/upload", async (req, res) => {
     try {
       const { fileData, folder = "bazar360/uploads", resourceType = "image", tags } = req.body;
       if (!fileData) {
