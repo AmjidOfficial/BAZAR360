@@ -296,7 +296,7 @@ export function fileToBase64(file: File): Promise<string> {
 }
 
 /**
- * Server-side upload proxy fallback for environments with blocked cross-origin requests
+ * Worker upload proxy fallback for environments with blocked cross-origin requests
  */
 async function uploadViaServerProxy(
   file: File, 
@@ -474,7 +474,7 @@ async function getAppCheckHeaders(): Promise<Record<string, string>> {
 
 /**
  * Request server-side deletion of Cloudinary assets.
- * Securely contacts our Express API, keeping Cloudinary API Secrets safe in backend memory.
+ * Securely contacts the Cloudflare Worker API, keeping Cloudinary API Secrets in Worker secrets.
  */
 export async function deleteFromCloudinary(publicId: string, resourceType: 'image' | 'video' | 'raw' = 'image'): Promise<{ success: boolean; message?: string; error?: string }> {
   if (!publicId) return { success: false, error: 'Public ID is required for deletion.' };
