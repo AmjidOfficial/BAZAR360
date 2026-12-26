@@ -152,9 +152,13 @@ export default {
       const response = await app.fetch(request);
 
       if (
-        url.pathname === "/api/ai/marketing-engine" ||
-        url.pathname === "/api/dealer/chat" ||
-        url.pathname === "/api/translate"
+        response.status !== 401 &&
+        response.status !== 403 &&
+        (
+          url.pathname === "/api/ai/marketing-engine" ||
+          url.pathname === "/api/dealer/chat" ||
+          url.pathname === "/api/translate"
+        )
       ) {
         traceAiRequest(request, response, env, ctx, startedAt);
       }
