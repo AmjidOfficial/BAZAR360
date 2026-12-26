@@ -15,7 +15,14 @@ const DATABASE_ID = () => (globalThis as any).__bazar360DatabaseId || process.en
 const SERVICE_ACCOUNT = () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured in Cloudflare Worker secrets.");
-  return JSON.parse(raw) as { client_email: string; private_key: string; project_id?: string };
+  const account = JSON.parse(raw) as { client_email: string; private_key: string; project_id?: string };
+  if (!account.client_email || !account.private_key) {
+    throw new Error("Firebase service-account JSON is missing its client_email or private_key.");
+  }
+  if (account.project_id && account.project_id !== PROJECT_ID()) {
+    throw new Error("Firebase service-account project_id does not match FIREBASE_PROJECT_ID.");
+  }
+  return account;
 };
 
 let cachedToken: { token: string; expiresAt: number; account: string } | null = null;
