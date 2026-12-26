@@ -194,7 +194,7 @@ class DocumentReference {
     }
     const fields = encodeFields(regular);
     const write: Json = { update: { name, fields } };
-    if (Object.keys(fields).length) write.updateMask = { fieldPaths: Object.keys(fields) };
+    write.updateMask = { fieldPaths: Object.keys(fields) };
     write.updateTransforms = increments.map(([fieldPath, value]) => ({
       fieldPath,
       increment: encodeValue(value.value)
