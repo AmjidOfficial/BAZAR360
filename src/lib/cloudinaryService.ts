@@ -456,12 +456,18 @@ import { auth, appCheck } from '../firebase';
 import { getToken } from 'firebase/app-check';
 
 async function getAppCheckHeaders(): Promise<Record<string, string>> {
-  if (!appCheck) return {};
+  if (!appCheck) {
+    if ((import.meta as any).env?.PROD) {
+      throw new Error('Firebase App Check is not configured for Cloudinary proxy requests.');
+    }
+    return {};
+  }
   try {
     const token = await getToken(appCheck, false);
     return { 'X-Firebase-AppCheck': token.token };
   } catch (error) {
     console.warn('[App Check] Could not create Cloudinary proxy token:', error);
+    if ((import.meta as any).env?.PROD) throw error;
     return {};
   }
 }
