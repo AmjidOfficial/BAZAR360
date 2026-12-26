@@ -34,6 +34,8 @@ The public Firebase Web API key is configured as `FIREBASE_API_KEY` in `wrangler
 
 ## Local development
 
+For the Node + Vite development server, copy `.env.example` to `.env` and add the Firebase service-account JSON, Gemini key, and reCAPTCHA site key. Then run:
+
 ```bash
 npm install
 npm run dev
@@ -41,14 +43,14 @@ npm run dev
 
 This runs the Express API and Vite middleware on port 3000.
 
-To run the Worker locally:
+To run the actual Worker locally, copy `.dev.vars.example` to `.dev.vars`, fill in the Worker secrets, and run:
 
 ```bash
 npm run build
-npx wrangler@4.177.0 dev
+npm run preview
 ```
 
-Copy `.dev.vars.example` to `.dev.vars`, fill in the local secret values, and never commit the real file.
+Never commit `.env` or `.dev.vars`.
 
 ## Tracing setup
 
