@@ -20,7 +20,7 @@ Firebase Auth ──► ID Token Verification (requireAuth) ──► Server-Sid
 ---
 
 ## 2. Server-Side Asset & Media Security (Cloudinary)
-To prevent unauthorized deletes or malicious uploads, our Express.js backend acts as a strict secure gateway.
+To prevent unauthorized deletes or malicious uploads, the Cloudflare Worker API acts as a strict secure gateway. Local Node development uses Express, while production uses the Worker-native router.
 
 * **Upload Presets**: Public client uploads utilize specific restricted presets with auto-compression (dimensions constrained to `1920px`, formats optimized to next-gen formats).
 * **Authorized Deletion Gate (`/api/cloudinary/delete`)**:
