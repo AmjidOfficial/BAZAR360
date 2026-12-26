@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Moon, Sun, Home, PlusCircle, Grid, Store, User, LogIn, X, ShieldCheck, MapPin, Gauge, Fuel, Milestone, Star, Award, DollarSign, Send, Hourglass, Bell, Sparkles, Car, MessageSquare, Headphones, QrCode, Heart, Copy, ExternalLink, Share2, Users, Phone, ArrowLeft } from 'lucide-react';
+import { Moon, Sun, Home, PlusCircle, Grid, Store, User, LogIn, X, ShieldCheck, MapPin, Search, Gauge, Fuel, Milestone, Star, Award, DollarSign, Send, Hourglass, Bell, Sparkles, Car, MessageSquare, Headphones, QrCode, Heart, Copy, ExternalLink, Share2, Users, Phone, ArrowLeft } from 'lucide-react';
 import { CarListing, Dealer, Review } from './types';
 
 
@@ -31,6 +31,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { getOptimizedUrl } from './lib/cloudinaryService';
 
 import Footer from './components/Footer';
+import Bazar360Logo from './components/Bazar360Logo';
 import NavigationAudit from './components/NavigationAudit';
 import AuthModal from './components/AuthModal';
 import LogoutConfirmModal from './components/LogoutConfirmModal';
@@ -75,23 +76,12 @@ import { SplashOnboardingModal } from './components/SplashOnboardingModal';
 
 function AnimatedLogoCycler() {
   return (
-    <div className="flex items-center gap-2.5 group cursor-pointer select-none">
-      <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-[#0047AB] via-blue-600 to-red-600 p-0.5 shadow-lg shadow-blue-900/40 group-hover:shadow-red-500/30 transition-all duration-300 shrink-0">
-        <div className="w-full h-full bg-bg-primary rounded-[10px] flex items-center justify-center relative overflow-hidden">
-          <span className="font-display font-black text-lg text-[var(--color-text-header)] tracking-tighter group-hover:scale-110 transition-transform duration-300">B</span>
-          <div className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full animate-ping" />
-        </div>
-      </div>
-      <div className="flex flex-col">
-        <span className="font-display font-black text-xl sm:text-2xl tracking-tighter text-[var(--color-text-header)] uppercase flex items-center gap-1 leading-none">
-          BAZAR<span className="text-[#CC0000] font-black">360</span>
-          <span className="text-[#0047AB] font-black text-[10px] px-1.5 py-0.5 rounded bg-blue-950/90 border border-blue-500/30 ml-1 tracking-widest">.ONLINE</span>
-        </span>
-        <span className="text-[8.5px] font-mono font-bold tracking-widest text-text-muted uppercase leading-none mt-0.5">
-          Verified Automotive Marketplace
-        </span>
-      </div>
-    </div>
+    <Bazar360Logo
+      variant="header"
+      size="md"
+      theme="dark"
+      showTagline={true}
+    />
   );
 }
 
@@ -1461,15 +1451,43 @@ function App() {
               <AnimatedLogoCycler />
             </div>
 
+            {/* Marketplace search: submit opens the existing search experience. */}
+            <form
+              role="search"
+              aria-label={lang === 'ur' ? 'گاڑیاں تلاش کریں' : 'Search the marketplace'}
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSetTab('search');
+              }}
+              className="hidden lg:flex flex-1 max-w-[430px] min-w-[220px] items-center gap-2 mx-5 rounded-xl border border-[var(--color-border-main)] bg-[var(--color-bg-secondary)]/90 px-3 py-2 focus-within:border-[var(--color-accent-main)] focus-within:ring-2 focus-within:ring-[var(--color-accent-main)]/20 transition-all"
+            >
+              <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={lang === 'ur' ? 'گاڑی، برانڈ یا ماڈل تلاش کریں' : 'Search cars, brands or models'}
+                aria-label={lang === 'ur' ? 'تلاش' : 'Search cars, brands or models'}
+                className="w-full min-w-0 bg-transparent text-sm text-[var(--color-text-header)] placeholder:text-[var(--color-text-muted)] outline-none"
+              />
+              <span className="hidden xl:inline-flex shrink-0 items-center gap-1 border-l border-[var(--color-border-main)] pl-3 text-[10px] font-semibold text-[var(--color-text-muted)] whitespace-nowrap">
+                <MapPin size={12} aria-hidden="true" />
+                All Pakistan
+              </span>
+              <button type="submit" className="shrink-0 rounded-lg bg-[#087EBC] hover:bg-[#066A9F] px-3 py-2 text-xs font-bold text-white transition-colors">
+                {lang === 'ur' ? 'تلاش' : 'Search'}
+              </button>
+            </form>
+
             {/* Main Desktop Tabs */}
-            <nav className="flex items-center gap-5">
+            <nav className="flex items-center gap-4">
               <button onClick={() => setTab('inventory')} className={`text-[11px] font-black uppercase tracking-wider transition-colors ${currentTab === 'inventory' ? 'text-[var(--color-accent-main)]' : 'text-text-muted hover:text-[var(--color-text-header)]'}`}>Inventory</button>
               <button onClick={() => setTab('dealers')} className={`text-[11px] font-black uppercase tracking-wider transition-colors ${currentTab === 'dealers' ? 'text-[var(--color-accent-main)]' : 'text-text-muted hover:text-[var(--color-text-header)]'}`}>Showrooms</button>
               
               {/* Prominent CTA for Post Ad */}
               <button
                 onClick={() => setTab('sell')}
-                className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 text-[var(--color-text-header)] rounded-lg text-[11px] font-mono font-black tracking-wider uppercase transition-all shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer"
+                className="group flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-[#087EBC] to-[#F28A45] hover:from-[#066A9F] hover:to-[#D96E2D] text-[var(--color-text-header)] rounded-lg text-[11px] font-mono font-black tracking-wider uppercase transition-all shadow-lg shadow-[#087EBC]/20 active:scale-95 cursor-pointer"
               >
                 <PlusCircle size={14} />
                 <span>Post Ad</span>
@@ -1507,7 +1525,7 @@ function App() {
               ) : (
                 <button 
                   onClick={() => setIsAuthModalOpen(true)} 
-                  className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-text-main hover:text-[var(--color-text-header)] transition-colors bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-orange-600 hover:to-amber-700 px-3.5 py-1.5 rounded-xl shadow-lg shadow-emerald-600/20 active:scale-95 cursor-pointer border border-amber-300/30"
+                  className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-text-main hover:text-[var(--color-text-header)] transition-colors bg-gradient-to-r from-[#087EBC] to-[#F28A45] hover:from-[#066A9F] hover:to-[#D96E2D] px-3.5 py-1.5 rounded-xl shadow-lg shadow-[#087EBC]/20 active:scale-95 cursor-pointer border border-amber-300/30"
                 >
                   <LogIn size={13} className="stroke-[2.5]" />
                   <span>Login / Register</span>
@@ -1536,6 +1554,47 @@ function App() {
 
             </nav>
           </header>
+        )}
+
+        {/* Compact mobile marketplace header with the same live search state. */}
+        {currentTab !== 'dealer-storefront' && (
+          <div className="md:hidden sticky top-0 z-50 w-full max-w-7xl mx-auto px-3 py-3 mb-3 bg-[var(--color-bg-primary)]/95 backdrop-blur-xl border-b border-[var(--color-border-main)]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <button type="button" onClick={() => handleSetTab('home')} aria-label="Bazar360 home" className="shrink-0">
+                <Bazar360Logo variant="header" size="sm" theme="dark" showTagline={false} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSetTab('sell')}
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-gradient-to-r from-[#087EBC] to-[#F28A45] px-3 py-2 text-xs font-extrabold text-white shadow-md"
+              >
+                <PlusCircle size={15} />
+                {lang === 'ur' ? 'اشتہار لگائیں' : 'Post Ad'}
+              </button>
+            </div>
+            <form
+              role="search"
+              aria-label={lang === 'ur' ? 'مارکیٹ پلیس تلاش کریں' : 'Search the marketplace'}
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSetTab('search');
+              }}
+              className="flex min-h-11 items-center gap-2 rounded-xl border border-[var(--color-border-main)] bg-[var(--color-bg-secondary)] px-3 focus-within:border-[var(--color-accent-main)] focus-within:ring-2 focus-within:ring-[var(--color-accent-main)]/20"
+            >
+              <Search size={17} className="shrink-0 text-[var(--color-text-muted)]" aria-hidden="true" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={lang === 'ur' ? 'گاڑی، برانڈ یا ماڈل تلاش کریں' : 'Search cars, brands or models'}
+                aria-label={lang === 'ur' ? 'تلاش' : 'Search cars, brands or models'}
+                className="w-full min-w-0 bg-transparent text-sm text-[var(--color-text-header)] placeholder:text-[var(--color-text-muted)] outline-none"
+              />
+              <button type="submit" aria-label={lang === 'ur' ? 'تلاش کریں' : 'Search'} className="shrink-0 rounded-lg bg-[#087EBC] p-2 text-white">
+                <Search size={16} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
         )}
 
         {/* Hero Console (Redesigned with Premium Dark Pairings) */}
