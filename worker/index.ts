@@ -59,6 +59,7 @@ function traceAiRequest(
   const started = BigInt(startedAt) * 1_000_000n;
   const ended = BigInt(Date.now()) * 1_000_000n;
   const conversationId = request.headers.get("x-bazar360-conversation-id") || traceId;
+  const routeName = url.pathname.startsWith("/") ? url.pathname.slice(1) : url.pathname;
 
   const payload = {
     resourceSpans: [{
@@ -74,7 +75,7 @@ function traceAiRequest(
         spans: [{
           traceId,
           spanId,
-          name: "bazar360." + url.pathname.replace(/^\//, "").replaceAll("/", "."),
+          name: "bazar360." + routeName.replaceAll("/", "."),
           kind: 2,
           startTimeUnixNano: started.toString(),
           endTimeUnixNano: ended.toString(),
