@@ -38,13 +38,13 @@ jobs:
           VITE_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
 
       - name: Validate Worker Bundle
-        run: npx wrangler@4.172.0 deploy --dry-run --config wrangler.jsonc
+        run: npx wrangler@4.177.0 deploy --dry-run --config wrangler.jsonc
 
       - name: Smoke test local Worker and static assets
         shell: bash
         run: |
           set -euo pipefail
-          npx wrangler@4.172.0 dev --local --port 8787 > /tmp/bazar360-worker.log 2>&1 &
+          npx wrangler@4.177.0 dev --local --port 8787 > /tmp/bazar360-worker.log 2>&1 &
           WRANGLER_PID=$!
           cleanup() {
             kill "$WRANGLER_PID" 2>/dev/null || true
