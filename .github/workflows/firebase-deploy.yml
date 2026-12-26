@@ -53,7 +53,7 @@ jobs:
 
           READY=0
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8787/health > /tmp/bazar360-health.json; then
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8787/health > /tmp/bazar360-health.json; then
               READY=1
               break
             fi
@@ -66,7 +66,7 @@ jobs:
           fi
 
           node -e "const fs=require('fs'); const data=JSON.parse(fs.readFileSync('/tmp/bazar360-health.json','utf8')); if (!data.ok || data.service !== 'bazar360-worker') process.exit(1);"
-          curl --silent --show-error --fail http://127.0.0.1:8787/ > /tmp/bazar360-index.html
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/ > /tmp/bazar360-index.html
           grep -q 'id="root"' /tmp/bazar360-index.html
 
   firebase_rollback:
