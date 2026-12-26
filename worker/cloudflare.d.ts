@@ -6,3 +6,7 @@ declare module "cloudflare:node" {
     ctx?: unknown
   ): Promise<Response>;
 }
+
+declare module "cloudflare:workers" {
+  export const env: any;
+}
