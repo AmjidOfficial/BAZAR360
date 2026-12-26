@@ -40,6 +40,35 @@ jobs:
       - name: Validate Worker Bundle
         run: npx wrangler@4.172.0 deploy --dry-run --config wrangler.jsonc
 
+      - name: Smoke test local Worker and static assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler@4.172.0 dev --local --port 8787 > /tmp/bazar360-worker.log 2>&1 &
+          WRANGLER_PID=$!
+          cleanup() {
+            kill "$WRANGLER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8787/health > /tmp/bazar360-health.json; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/bazar360-worker.log
+            exit 1
+          fi
+
+          node -e "const fs=require('fs'); const data=JSON.parse(fs.readFileSync('/tmp/bazar360-health.json','utf8')); if (!data.ok || data.service !== 'bazar360-worker') process.exit(1);"
+          curl --silent --show-error --fail http://127.0.0.1:8787/ > /tmp/bazar360-index.html
+          grep -q 'id="root"' /tmp/bazar360-index.html
+
   firebase_rollback:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
