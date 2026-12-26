@@ -68,7 +68,7 @@ Use Cloudflare as the single production deploy system:
 8. Add the Worker secrets listed above in **Settings → Variables and Secrets**.
 9. Add the build-time variable `VITE_RECAPTCHA_SITE_KEY` under the Workers Builds environment variables. This is required to initialize Firebase App Check in the browser. Without it, production API calls fail closed. If you change Cloudinary's public configuration, also set `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, and `VITE_CLOUDINARY_API_KEY` as build variables.
 
-Do not also enable a second automatic deployment workflow. GitHub Actions validates pull requests; Cloudflare Workers Builds deploys the main branch. The Firebase Hosting workflow is manual-only for rollback.
+Do not also enable a second automatic deployment workflow. GitHub Actions validates pull requests; Cloudflare Workers Builds deploys the main branch. The Firebase Hosting workflow is manual-only for a static frontend fallback. It does not restore the Worker API, so do not treat it as a full application rollback.
 
 Before switching `bazar360.online` to the Worker:
 
