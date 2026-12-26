@@ -4,7 +4,7 @@
 
 - React 19 + Vite builds the browser app into `dist/`.
 - Cloudflare Workers Static Assets serves the SPA and its assets.
-- The Worker routes `/api/*`, `/robots.txt`, `/sitemap.xml`, and dealer/vehicle share URLs to the Express API using Cloudflare's Node HTTP bridge. Dealer and vehicle pages receive server-rendered social metadata from Firestore.
+- The Worker uses a lightweight native router for `/api/*`, `/robots.txt`, `/sitemap.xml`, and dealer/vehicle share URLs. It reuses the existing API handlers without loading Express in production. Local development still uses Express. Dealer and vehicle pages receive server-rendered social metadata from Firestore.
 - Firebase Authentication and Firestore remain the identity and data systems.
 - `worker/firebase-admin-compat.ts` replaces the Node-only Firebase Admin SDK calls used by the Express API with Firebase Auth and Firestore REST requests.
 - Gemini and Cloudinary remain external services. Their private credentials are Worker secrets.
