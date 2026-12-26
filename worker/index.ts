@@ -1,11 +1,4 @@
-import { createServer } from "node:http";
-import { handleAsNodeRequest } from "cloudflare:node";
-import { env as workerEnv } from "cloudflare:workers";
 import { createApp } from "../server";
-
-const app = await createApp({ assets: workerEnv.ASSETS });
-const server = createServer(app);
-server.listen(3000);
 
 type WorkerEnvironment = {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -15,6 +8,19 @@ type WorkerEnvironment = {
 type WorkerExecutionContext = {
   waitUntil(promise: Promise<unknown>): void;
 };
+
+type WorkerRouter = {
+  fetch(request: Request): Promise<Response>;
+};
+
+let appPromise: Promise<WorkerRouter> | null = null;
+
+function getApp(assets: WorkerEnvironment["ASSETS"]): Promise<WorkerRouter> {
+  if (!appPromise) {
+    appPromise = createApp({ assets }) as unknown as Promise<WorkerRouter>;
+  }
+  return appPromise;
+}
 
 function randomHex(bytes: number): string {
   const data = crypto.getRandomValues(new Uint8Array(bytes));
@@ -68,7 +74,7 @@ function traceAiRequest(
         spans: [{
           traceId,
           spanId,
-          name: "bazar360." + url.pathname.replaceAll("/", ".").replace(/^\./, ""),
+          name: "bazar360." + url.pathname.replaceAll("/", ".").replace(/^\\./, ""),
           kind: 2,
           startTimeUnixNano: started.toString(),
           endTimeUnixNano: ended.toString(),
@@ -107,7 +113,8 @@ export default {
       });
     }
 
-    const shouldUseExpress =
+    const shouldUseRouter =
+      url.pathname === "/api" ||
       url.pathname.startsWith("/api/") ||
       url.pathname.startsWith("/dealers/") ||
       url.pathname.startsWith("/showroom/") ||
@@ -115,9 +122,10 @@ export default {
       url.pathname === "/robots.txt" ||
       url.pathname === "/sitemap.xml";
 
-    if (shouldUseExpress) {
+    if (shouldUseRouter) {
       const startedAt = Date.now();
-      const response = await handleAsNodeRequest(3000, request, env, ctx);
+      const app = await getApp(env.ASSETS);
+      const response = await app.fetch(request);
 
       if (
         url.pathname === "/api/ai/marketing-engine" ||
