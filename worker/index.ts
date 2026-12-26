@@ -17,29 +17,7 @@ let appPromise: Promise<WorkerRouter> | null = null;
 
 function getApp(env: WorkerEnvironment): Promise<WorkerRouter> {
   if (!appPromise) {
-    const bindings = env as unknown as Record<string, unknown>;
-    const environmentKeys = [
-      "NODE_ENV",
-      "GEMINI_API_KEY",
-      "VITE_CLOUDINARY_CLOUD_NAME",
-      "VITE_CLOUDINARY_API_KEY",
-      "VITE_CLOUDINARY_UPLOAD_PRESET",
-      "CLOUDINARY_API_SECRET",
-      "FIREBASE_API_KEY",
-      "VITE_FIREBASE_API_KEY",
-      "FIREBASE_PROJECT_ID",
-      "FIREBASE_DATABASE_ID",
-      "FIREBASE_SERVICE_ACCOUNT_JSON",
-      "FIREBASE_PROJECT_NUMBER",
-      "FIREBASE_APP_IDS",
-      "FIREBASE_APP_ID"
-    ];
-
-    for (const key of environmentKeys) {
-      const value = bindings[key];
-      if (typeof value === "string") process.env[key] = value;
-    }
-
+    (globalThis as typeof globalThis & { __BAZAR360_ENV?: Record<string, unknown> }).__BAZAR360_ENV = env;
     appPromise = createApp({ assets: env.ASSETS }) as unknown as Promise<WorkerRouter>;
   }
   return appPromise;
