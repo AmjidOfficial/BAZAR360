@@ -12,7 +12,7 @@ type Middleware = {
 };
 
 function normalizePath(path: string): string {
-  if (path.length > 1) return path.replace(/\\/+$/, "");
+  while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
   return path || "/";
 }
 
