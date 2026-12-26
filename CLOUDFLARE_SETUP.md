@@ -4,7 +4,7 @@
 
 - React 19 + Vite builds the browser app into `dist/`.
 - Cloudflare Workers Static Assets serves the SPA and its assets.
-- The Worker routes `/api/*`, `/robots.txt`, and `/sitemap.xml` to the existing Express API using Cloudflare's Node HTTP bridge.
+- The Worker routes `/api/*`, `/robots.txt`, `/sitemap.xml`, and dealer/vehicle share URLs to the Express API using Cloudflare's Node HTTP bridge. Dealer and vehicle pages receive server-rendered social metadata from Firestore.
 - Firebase Authentication and Firestore remain the identity and data systems.
 - `worker/firebase-admin-compat.ts` replaces the Node-only Firebase Admin SDK calls used by the Express API with Firebase Auth and Firestore REST requests.
 - Gemini and Cloudinary remain external services. Their private credentials are Worker secrets.
@@ -75,7 +75,7 @@ Before switching `bazar360.online` to the Worker:
 1. Add the required Worker secrets.
 2. Confirm `VITE_RECAPTCHA_SITE_KEY` is set in the Cloudflare Workers Builds production environment.
 3. Deploy and test the `workers.dev` hostname first.
-4. Test login, registration, Firestore reads/writes, AI endpoints, Cloudinary deletion, feed actions, and sitemap output.
+4. Test login, registration, Firestore reads/writes, AI endpoints, Cloudinary upload/delete, feed actions, sitemap output, and dealer/vehicle social-preview metadata.
 5. Add `bazar360.online` as a Worker Custom Domain only after those tests pass.
 
 Do not remove the existing Firebase Hosting deployment until the Worker passes the production acceptance checks and the domain has been moved successfully.
