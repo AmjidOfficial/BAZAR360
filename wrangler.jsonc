@@ -1,7 +1,7 @@
 {
   "name": "bazar360",
   "alias": {
-    "stream": "./worker/stream-shim.ts"
+    "body-parser": "./worker/body-parser-shim.ts"
   },
   "main": "./worker/index.ts",
   "compatibility_date": "2026-12-26",
