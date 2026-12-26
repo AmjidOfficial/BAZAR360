@@ -6,13 +6,14 @@
 
 ```bash
 npm install                    # Install dependencies
-npm run dev                    # Start dev server (tsx server.ts)
-npm run build                  # Build for production (vite build + esbuild server.ts)
+npm run dev                    # Start Express + Vite locally (tsx dev-server.ts)
+npm run build                  # Build React assets into dist/
 npm run lint                   # Type check (tsc --noEmit)
-npm run deploy                 # Build and publish to GitHub Pages
+npm run preview                # Run the Worker locally with Wrangler
+npm run deploy                 # Deploy the Worker with Wrangler
 ```
 
-**Prerequisites**: Node.js, `.env.local` with `GEMINI_API_KEY` and `VITE_RECAPTCHA_SITE_KEY`
+**Prerequisites**: Node.js, a local `.env` with `GEMINI_API_KEY`, `VITE_RECAPTCHA_SITE_KEY`, and `FIREBASE_SERVICE_ACCOUNT_JSON` for server-side Firebase calls. For Wrangler local runs, copy `.dev.vars.example` to `.dev.vars`.
 
 ## Project Structure
 
@@ -26,7 +27,11 @@ src/
 ├── types.ts                  # Shared TypeScript interfaces
 ├── translations.ts           # i18n for English/Urdu
 └── App.tsx                   # Main app entry point (tab-based routing)
-server.ts                     # Express backend: AI, Cloudinary, SEO, REST API
+server.ts                     # Express API factory: AI, Cloudinary, Firebase REST, REST API
+dev-server.ts                 # Local Express + Vite development host
+worker/index.ts               # Cloudflare Worker entry point and asset/API routing
+worker/firebase-admin-compat.ts # Firebase Auth/Firestore REST adapter for Workers
+wrangler.jsonc                # Cloudflare Worker, assets, and OTLP configuration
 firestore.rules               # Active security rules (enforce security_spec.md)
 ```
 
