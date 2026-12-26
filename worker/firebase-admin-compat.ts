@@ -374,11 +374,14 @@ export function getAppCheck(): any {
         throw new Error("Unsupported Firebase App Check token header.");
       }
 
-      const jwk = (await getAppCheckJwks()).find((key) => key.kid === header.kid);
+      let keys = await getAppCheckJwks();
+      let jwk = keys.find((key) => key.kid === header.kid);
       if (!jwk) {
         cachedAppCheckKeys = null;
-        throw new Error("Unknown Firebase App Check signing key.");
+        keys = await getAppCheckJwks();
+        jwk = keys.find((key) => key.kid === header.kid);
       }
+      if (!jwk) throw new Error("Unknown Firebase App Check signing key.");
 
       const publicKey = await crypto.subtle.importKey(
         "jwk",
