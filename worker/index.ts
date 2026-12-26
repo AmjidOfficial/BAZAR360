@@ -15,9 +15,32 @@ type WorkerRouter = {
 
 let appPromise: Promise<WorkerRouter> | null = null;
 
-function getApp(assets: WorkerEnvironment["ASSETS"]): Promise<WorkerRouter> {
+function getApp(env: WorkerEnvironment): Promise<WorkerRouter> {
   if (!appPromise) {
-    appPromise = createApp({ assets }) as unknown as Promise<WorkerRouter>;
+    const bindings = env as unknown as Record<string, unknown>;
+    const environmentKeys = [
+      "NODE_ENV",
+      "GEMINI_API_KEY",
+      "VITE_CLOUDINARY_CLOUD_NAME",
+      "VITE_CLOUDINARY_API_KEY",
+      "VITE_CLOUDINARY_UPLOAD_PRESET",
+      "CLOUDINARY_API_SECRET",
+      "FIREBASE_API_KEY",
+      "VITE_FIREBASE_API_KEY",
+      "FIREBASE_PROJECT_ID",
+      "FIREBASE_DATABASE_ID",
+      "FIREBASE_SERVICE_ACCOUNT_JSON",
+      "FIREBASE_PROJECT_NUMBER",
+      "FIREBASE_APP_IDS",
+      "FIREBASE_APP_ID"
+    ];
+
+    for (const key of environmentKeys) {
+      const value = bindings[key];
+      if (typeof value === "string") process.env[key] = value;
+    }
+
+    appPromise = createApp({ assets: env.ASSETS }) as unknown as Promise<WorkerRouter>;
   }
   return appPromise;
 }
@@ -125,7 +148,7 @@ export default {
 
     if (shouldUseRouter) {
       const startedAt = Date.now();
-      const app = await getApp(env.ASSETS);
+      const app = await getApp(env);
       const response = await app.fetch(request);
 
       if (
