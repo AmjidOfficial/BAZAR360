@@ -1,7 +1,6 @@
 import express from "express";
 import { GoogleGenAI, Type } from "@google/genai";
 import { getApps, initializeApp, getApp, getAppCheck, getAuth, getFirestore, FieldValue } from "./worker/firebase-admin-compat";
-import crypto from "crypto";
 import firebaseConfig from "./firebase-applet-config.json";
 
 
@@ -107,6 +106,11 @@ function getDbAdmin(): any {
 }
 
 // Lazy initialization pattern to prevent crashes if key is omitted on boot
+async function sha1Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function getGeminiClient(): GoogleGenAI {
   if (!aiClient) {
     const key = process.env.GEMINI_API_KEY;
@@ -728,7 +732,7 @@ Your task is to translate any incoming text block beautifully and accurately int
 
       const timestamp = Math.floor(Date.now() / 1000);
       const stringToSign = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
-      const signature = crypto.createHash("sha1").update(stringToSign).digest("hex");
+      const signature = await sha1Hex(stringToSign);
 
       console.log(`[Cloudinary Delete] Call destroy on Cloudinary for publicId: ${publicId}`);
 
@@ -797,7 +801,7 @@ Your task is to translate any incoming text block beautifully and accurately int
           .sort()
           .map((key) => `${key}=${uploadParams[key]}`)
           .join('&');
-        uploadBody.signature = crypto.createHash('sha1').update(toSign + apiSecret).digest('hex');
+        uploadBody.signature = await sha1Hex(toSign + apiSecret);
       }
 
       const cloudUrl = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
