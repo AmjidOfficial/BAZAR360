@@ -28,7 +28,7 @@ npx wrangler secret put FIREBASE_SERVICE_ACCOUNT_JSON
 npx wrangler secret put CLOUDINARY_API_SECRET
 ```
 
-For `FIREBASE_SERVICE_ACCOUNT_JSON`, paste the full JSON key for a dedicated Firebase service account. Grant only the permissions needed for Firestore data access, Firebase Authentication user updates, and App Check token verification. Do not commit the JSON key to GitHub.
+For `FIREBASE_SERVICE_ACCOUNT_JSON`, paste the full JSON key for a dedicated Firebase service account. Grant the service account only the permissions needed for Firestore data access and Firebase Authentication user updates. App Check tokens are verified locally against Firebase's rotating public keys. Do not commit the JSON key to GitHub.
 
 The public Firebase Web API key is configured as `FIREBASE_API_KEY` in `wrangler.jsonc`. This is a client identifier, not a private service-account credential.
 
