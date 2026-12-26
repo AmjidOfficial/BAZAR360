@@ -99,7 +99,7 @@ The custom-designed SEO component (`src/components/SEO.tsx`) handles advanced me
 Bazar360 uses Cloudflare Workers for the API and Workers Static Assets for the React application.
 
 - **Frontend:** Vite builds the React app into `dist/`.
-- **Backend:** The Express API runs on Cloudflare Workers through Cloudflare's Node HTTP bridge.
+- **Backend:** The Express API runs on Cloudflare Workers through Cloudflare's Node HTTP bridge, including dynamic dealer and vehicle share metadata.
 - **Database and identity:** Firebase Authentication and the existing named Firestore database remain in place.
 - **Server-side Firebase access:** `worker/firebase-admin-compat.ts` uses Firebase REST APIs because the official Firebase Admin SDK depends on gRPC and is not supported in Workers.
 - **AI and media:** Gemini and Cloudinary credentials are stored as Worker secrets.
