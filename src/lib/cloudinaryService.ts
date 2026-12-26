@@ -296,16 +296,17 @@ export function fileToBase64(file: File): Promise<string> {
 }
 
 /**
- * Server-side upload proxy fallback for environments with blocked cross-origin requests
+ * Worker upload proxy fallback for environments with blocked cross-origin requests
  */
 async function uploadViaServerProxy(
   file: File, 
   options: { folder?: string; resourceType?: string; tags?: string }
 ): Promise<CloudinaryUploadResult> {
   const base64 = await fileToBase64(file);
+  const appCheckHeaders = await getAppCheckHeaders();
   const response = await fetch('/api/cloudinary/upload', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
     body: JSON.stringify({
       fileData: base64,
       folder: options.folder || 'bazar360/uploads',
@@ -367,9 +368,10 @@ export async function uploadBase64ToCloudinary(
 
     // Direct fetch failed, attempt server proxy
     console.warn('[Cloudinary] Direct base64 fetch failed, attempting server proxy upload...');
+    const appCheckHeaders = await getAppCheckHeaders();
     const proxyRes = await fetch('/api/cloudinary/upload', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
       body: JSON.stringify({ fileData: base64Data, folder, resourceType: 'image' })
     });
 
@@ -450,11 +452,29 @@ export function getResponsiveSrcSet(urlOrPublicId: string, widths = [320, 640, 9
     .join(', ');
 }
 
-import { auth } from '../firebase';
+import { auth, appCheck } from '../firebase';
+import { getToken } from 'firebase/app-check';
+
+async function getAppCheckHeaders(): Promise<Record<string, string>> {
+  if (!appCheck) {
+    if ((import.meta as any).env?.PROD) {
+      throw new Error('Firebase App Check is not configured for Cloudinary proxy requests.');
+    }
+    return {};
+  }
+  try {
+    const token = await getToken(appCheck, false);
+    return { 'X-Firebase-AppCheck': token.token };
+  } catch (error) {
+    console.warn('[App Check] Could not create Cloudinary proxy token:', error);
+    if ((import.meta as any).env?.PROD) throw error;
+    return {};
+  }
+}
 
 /**
  * Request server-side deletion of Cloudinary assets.
- * Securely contacts our Express API, keeping Cloudinary API Secrets safe in backend memory.
+ * Securely contacts the Cloudflare Worker API, keeping Cloudinary API Secrets in Worker secrets.
  */
 export async function deleteFromCloudinary(publicId: string, resourceType: 'image' | 'video' | 'raw' = 'image'): Promise<{ success: boolean; message?: string; error?: string }> {
   if (!publicId) return { success: false, error: 'Public ID is required for deletion.' };
@@ -464,6 +484,7 @@ export async function deleteFromCloudinary(publicId: string, resourceType: 'imag
     const idToken = user ? await user.getIdToken() : '';
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      ...await getAppCheckHeaders()
     };
     if (idToken) {
       headers['Authorization'] = `Bearer ${idToken}`;

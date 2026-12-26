@@ -1,16 +1,9 @@
 import express from "express";
-import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
-import dotenv from "dotenv";
-import { getApps, initializeApp, getApp } from "firebase-admin/app";
-import { getAppCheck } from "firebase-admin/app-check";
-import { getAuth } from "firebase-admin/auth";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import crypto from "crypto";
+import { getApps, initializeApp, getApp, getAppCheck, getAuth, getFirestore, FieldValue } from "./worker/firebase-admin-compat";
 import firebaseConfig from "./firebase-applet-config.json";
+import { getRuntimeEnv } from "./worker/env";
 
-dotenv.config();
 
 // Server-side source of truth for administrator identity. Mirrors src/lib/permissions.ts.
 // Verified against the ID token email claim, which cannot be spoofed by the client.
@@ -34,13 +27,13 @@ const SELF_ASSIGNABLE_ROLES = [
   'Marketing'
 ];
 
-// Initialize Firebase Admin SDK using applet configurations
+// Initialize the Cloudflare-compatible Firebase REST adapter using applet configuration
 if (getApps().length === 0) {
   try {
     initializeApp({
       projectId: firebaseConfig.projectId,
     });
-    console.log("[App Check Shield] Firebase Admin initialized successfully.");
+    console.log("[App Check Shield] Firebase REST adapter initialized successfully.");
   } catch (error: any) {
     console.warn("[App Check Shield] Firebase Admin failed to initialize:", error.message || error);
   }
@@ -49,7 +42,7 @@ if (getApps().length === 0) {
 // App Check Validation Middleware
 const appCheckVerification = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
   const appCheckToken = req.header("X-Firebase-AppCheck");
-  const isProd = process.env.NODE_ENV === "production";
+  const isProd = getRuntimeEnv("NODE_ENV") === "production";
 
   if (!appCheckToken) {
     if (isProd) {
@@ -114,9 +107,14 @@ function getDbAdmin(): any {
 }
 
 // Lazy initialization pattern to prevent crashes if key is omitted on boot
+async function sha1Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function getGeminiClient(): GoogleGenAI {
   if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
+    const key = getRuntimeEnv("GEMINI_API_KEY");
     if (!key) {
       throw new Error("GEMINI_API_KEY environment variable is not defined.");
     }
@@ -165,14 +163,104 @@ async function executeWithRetry<T>(
   }
 }
 
-async function startServer() {
+async function workerJsonBodyParser(req: any, res: any, next: any) {
+  const contentType = String(req.headers?.["content-type"] || "").toLowerCase();
+  const hasJsonBody = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
+    (contentType.includes("application/json") || contentType.includes("+json"));
+
+  if (!hasJsonBody) {
+    req.body = req.body || {};
+    return next();
+  }
+
+  const maxBytes = 25 * 1024 * 1024;
+
+  // Cloudflare Worker requests use the native Fetch API body stream.
+  if (req.rawRequest instanceof Request) {
+    const declaredLength = Number(req.rawRequest.headers.get("content-length") || 0);
+    if (declaredLength > maxBytes) {
+      return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+    }
+
+    try {
+      const reader = req.rawRequest.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel();
+            return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+          }
+          chunks.push(value);
+        }
+      }
+
+      const body = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      const text = new TextDecoder().decode(body);
+      req.body = text ? JSON.parse(text) : {};
+      return next();
+    } catch {
+      return res.status(400).json({ success: false, error: "Request body contains invalid JSON." });
+    }
+  }
+
+  // Local Express development uses Node's IncomingMessage stream.
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  let tooLarge = false;
+
+  req.on("data", (chunk: any) => {
+    if (tooLarge) return;
+    const bytes = typeof chunk === "string" ? new TextEncoder().encode(chunk) : new Uint8Array(chunk);
+    totalBytes += bytes.byteLength;
+    if (totalBytes > maxBytes) {
+      tooLarge = true;
+      res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+      return;
+    }
+    chunks.push(bytes);
+  });
+
+  req.on("end", () => {
+    if (tooLarge || res.headersSent) return;
+    const body = new Uint8Array(totalBytes);
+    let offset = 0;
+    for (const chunk of chunks) {
+      body.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+
+    try {
+      const text = new TextDecoder().decode(body);
+      req.body = text ? JSON.parse(text) : {};
+      next();
+    } catch {
+      res.status(400).json({ success: false, error: "Request body contains invalid JSON." });
+    }
+  });
+
+  req.on("error", (error: Error) => {
+    if (!res.headersSent) next(error);
+  });
+}
+
+export async function createApp(options: { assets?: { fetch(request: Request): Promise<Response> } } = {}) {
   const app = express();
-  const PORT = 3000;
 
-  app.use(express.json({ limit: '25mb' }));
-
-  // Protect all API endpoints with Firebase App Check
+  // Protect API traffic before reading request bodies.
   app.use("/api", appCheckVerification);
+  app.use(workerJsonBodyParser);
 
   // API 1: AI Marketing Listing Engine
   app.post("/api/ai/marketing-engine", async (req, res) => {
@@ -656,9 +744,9 @@ Your task is to translate any incoming text block beautifully and accurately int
         }
       }
 
-      const cloudName = process.env.VITE_CLOUDINARY_CLOUD_NAME || "me634xd0";
-      const apiKey = process.env.VITE_CLOUDINARY_API_KEY || "165721653511945";
-      const apiSecret = process.env.CLOUDINARY_API_SECRET;
+      const cloudName = getRuntimeEnv("VITE_CLOUDINARY_CLOUD_NAME") || "me634xd0";
+      const apiKey = getRuntimeEnv("VITE_CLOUDINARY_API_KEY") || "165721653511945";
+      const apiSecret = getRuntimeEnv("CLOUDINARY_API_SECRET");
 
       if (!apiSecret) {
         console.warn("[Cloudinary Delete] CLOUDINARY_API_SECRET is not configured on server.");
@@ -671,7 +759,7 @@ Your task is to translate any incoming text block beautifully and accurately int
 
       const timestamp = Math.floor(Date.now() / 1000);
       const stringToSign = `public_id=${publicId}&timestamp=${timestamp}${apiSecret}`;
-      const signature = crypto.createHash("sha1").update(stringToSign).digest("hex");
+      const signature = await sha1Hex(stringToSign);
 
       console.log(`[Cloudinary Delete] Call destroy on Cloudinary for publicId: ${publicId}`);
 
@@ -709,20 +797,20 @@ Your task is to translate any incoming text block beautifully and accurately int
   });
 
   // API 7b: Server-side Cloudinary Upload Proxy
-  app.post("/api/cloudinary/upload", express.json({ limit: '25mb' }), async (req, res) => {
+  app.post("/api/cloudinary/upload", async (req, res) => {
     try {
       const { fileData, folder = "bazar360/uploads", resourceType = "image", tags } = req.body;
       if (!fileData) {
         return res.status(400).json({ success: false, error: "fileData parameter is required" });
       }
 
-      const cloudName = process.env.VITE_CLOUDINARY_CLOUD_NAME || "me634xd0";
-      const uploadPreset = process.env.VITE_CLOUDINARY_UPLOAD_PRESET || "bazar360_upload";
-      const apiKey = process.env.VITE_CLOUDINARY_API_KEY || "165721653511945";
+      const cloudName = getRuntimeEnv("VITE_CLOUDINARY_CLOUD_NAME") || "me634xd0";
+      const uploadPreset = getRuntimeEnv("VITE_CLOUDINARY_UPLOAD_PRESET") || "bazar360_upload";
+      const apiKey = getRuntimeEnv("VITE_CLOUDINARY_API_KEY") || "165721653511945";
       // Once this is set the proxy signs its uploads, which is what allows the Cloudinary
       // preset to be switched from "unsigned" to "signed" and stop anonymous uploads.
       // While it is unset the request stays unsigned, exactly as before.
-      const apiSecret = process.env.CLOUDINARY_API_SECRET;
+      const apiSecret = getRuntimeEnv("CLOUDINARY_API_SECRET");
 
       const uploadParams: Record<string, string> = {
         upload_preset: uploadPreset,
@@ -740,7 +828,7 @@ Your task is to translate any incoming text block beautifully and accurately int
           .sort()
           .map((key) => `${key}=${uploadParams[key]}`)
           .join('&');
-        uploadBody.signature = crypto.createHash('sha1').update(toSign + apiSecret).digest('hex');
+        uploadBody.signature = await sha1Hex(toSign + apiSecret);
       }
 
       const cloudUrl = `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`;
@@ -1189,46 +1277,66 @@ Your task is to translate any incoming text block beautifully and accurately int
     }
   });
 
-  // Vite development middleware vs Static Production files serving
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', async (req, res) => {
-      const filePath = path.join(distPath, 'index.html');
-      let html = await import("fs/promises").then(fs => fs.readFile(filePath, 'utf8'));
+  // Dynamic social-preview HTML for dealer and vehicle share links.
+  // Static assets still come from the Workers ASSETS binding.
+  if (options.assets) {
+    const sendSeoPage = async (entityId: string, kind: "dealer" | "vehicle", res: express.Response) => {
+      try {
+        const assetResponse = await options.assets!.fetch(new Request("https://bazar360.online/index.html"));
+        if (!assetResponse.ok) {
+          return res.status(503).send("Bazar360 page is temporarily unavailable.");
+        }
 
-      if (req.path.startsWith('/dealers/') || req.path.startsWith('/showroom/')) {
-        const dealerId = req.path.split('/')[2];
-        if (dealerId) {
+        let html = await assetResponse.text();
+        let metaTags = "";
+        if (kind === "dealer") {
           const { generateDealerSeo } = await import("./src/lib/seoGenerator");
-          const metaTags = await generateDealerSeo(dealerId);
-          if (metaTags) {
-            html = html.replace('</head>', `${metaTags}\n</head>`);
-          }
-        }
-      } else if (req.path.startsWith('/vehicle/')) {
-        const vehicleId = req.path.split('/')[2];
-        if (vehicleId) {
+          metaTags = await generateDealerSeo(entityId);
+        } else {
           const { generateVehicleSeo } = await import("./src/lib/seoGenerator");
-          const metaTags = await generateVehicleSeo(vehicleId);
-          if (metaTags) {
-            html = html.replace('</head>', `${metaTags}\n</head>`);
-          }
+          metaTags = await generateVehicleSeo(entityId);
         }
+
+        if (metaTags) {
+          const defaultSeoTags = [
+            /<title>[\s\S]*?<\/title>/i,
+            /<meta name="description"[^>]*>/i,
+            /<meta property="og:title"[^>]*>/i,
+            /<meta property="og:description"[^>]*>/i,
+            /<meta property="og:image"[^>]*>/i,
+            /<meta property="og:image:secure_url"[^>]*>/i,
+            /<meta property="og:image:width"[^>]*>/i,
+            /<meta property="og:image:height"[^>]*>/i,
+            /<meta property="og:url"[^>]*>/i,
+            /<meta name="twitter:card"[^>]*>/i,
+            /<meta name="twitter:title"[^>]*>/i,
+            /<meta name="twitter:description"[^>]*>/i,
+            /<meta name="twitter:image"[^>]*>/i
+          ];
+          for (const pattern of defaultSeoTags) html = html.replace(pattern, "");
+          html = html.replace("</head>", metaTags + "\n</head>");
+        }
+
+        return res
+          .status(200)
+          .set("Content-Type", "text/html; charset=utf-8")
+          .set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+          .send(html);
+      } catch (error) {
+        console.error("[SEO] Failed to render share page:", error);
+        return res.status(500).send("Unable to render this page right now.");
       }
-      res.send(html);
+    };
+
+    app.get(["/dealers/:entityId", "/showroom/:entityId"], async (req, res) => {
+      return sendSeoPage(req.params.entityId, "dealer", res);
+    });
+
+    app.get("/vehicle/:entityId", async (req, res) => {
+      return sendSeoPage(req.params.entityId, "vehicle", res);
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`BAZAR360 Server running on http://localhost:${PORT}`);
-  });
+  return app;
 }
 
-startServer();

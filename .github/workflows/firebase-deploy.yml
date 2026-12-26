@@ -1,15 +1,18 @@
-name: Deploy to Firebase Hosting
+name: Validate Cloudflare Worker and manual Firebase rollback
 
 on:
-  push:
+  pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
-  build_and_deploy:
+  validate_worker:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -20,7 +23,10 @@ jobs:
       - name: Install Dependencies
         run: npm install
 
-      - name: Build Project
+      - name: Type Check
+        run: npm run lint
+
+      - name: Build React Assets
         run: npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
@@ -30,9 +36,81 @@ jobs:
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
           VITE_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 
-      - name: Deploy to Firebase
+      - name: Validate Worker Bundle
+        run: npx wrangler@4.177.0 deploy --dry-run --config wrangler.jsonc
+
+      - name: Smoke test local Worker and static assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx wrangler@4.177.0 dev --local --port 8787 > /tmp/bazar360-worker.log 2>&1 &
+          WRANGLER_PID=$!
+          cleanup() {
+            kill "$WRANGLER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=0
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail --max-time 3 http://127.0.0.1:8787/health > /tmp/bazar360-health.json; then
+              READY=1
+              break
+            fi
+            sleep 2
+          done
+
+          if [ "$READY" -ne 1 ]; then
+            cat /tmp/bazar360-worker.log
+            exit 1
+          fi
+
+          node -e "const fs=require('fs'); const data=JSON.parse(fs.readFileSync('/tmp/bazar360-health.json','utf8')); if (!data.ok || data.service !== 'bazar360-worker') process.exit(1);"
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/ > /tmp/bazar360-index.html
+          grep -q 'id="root"' /tmp/bazar360-index.html
+
+          API_STATUS="$(curl --silent --show-error --output /tmp/bazar360-api.json --write-out "%{http_code}" --max-time 5 -X POST -H "Content-Type: application/json" -d '{}' http://127.0.0.1:8787/api/ai/marketing-engine)"
+          if [ "$API_STATUS" != "401" ]; then
+            echo "Expected App Check to reject the unauthenticated API smoke test, got HTTP $API_STATUS"
+            cat /tmp/bazar360-api.json
+            cat /tmp/bazar360-worker.log
+            exit 1
+          fi
+
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/robots.txt > /tmp/bazar360-robots.txt
+          grep -q 'User-agent' /tmp/bazar360-robots.txt
+
+          curl --silent --show-error --fail --max-time 10 http://127.0.0.1:8787/dealers/smoke-test > /tmp/bazar360-seo.html
+          grep -q 'id="root"' /tmp/bazar360-seo.html
+
+  firebase_rollback:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Build Static App
+        run: npm run build
+        env:
+          VITE_FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ secrets.RECAPTCHA_SITE_KEY }}
+
+      - name: Deploy Firebase Hosting rollback
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'

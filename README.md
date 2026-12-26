@@ -94,13 +94,33 @@ The custom-designed SEO component (`src/components/SEO.tsx`) handles advanced me
 
 ---
 
-## 🌍 Global Production Deployment
-Bazar360 is optimized for static deployment to GitHub Pages or container deployment to Cloud Run.
+## 🌍 Production Deployment: Cloudflare Workers
 
-To deploy static branches to GitHub Pages:
+Bazar360 uses Cloudflare Workers for the API and Workers Static Assets for the React application.
+
+- **Frontend:** Vite builds the React app into `dist/`.
+- **Backend:** A native Cloudflare Worker router reuses the existing API handlers without loading Express in production. Local development still uses Express. Dealer and vehicle share pages receive dynamic metadata.
+- **Database and identity:** Firebase Authentication and the existing named Firestore database remain in place.
+- **Server-side Firebase access:** `worker/firebase-admin-compat.ts` uses Firebase REST APIs because the official Firebase Admin SDK depends on gRPC and is not supported in Workers.
+- **AI and media:** Gemini and Cloudinary credentials are stored as Worker secrets.
+- **Tracing:** Metadata-only GenAI request spans are exported through the Worker's OTLP binding. Prompts and response content are not recorded.
+
+### Local development
+
 ```bash
+npm install
+npm run dev
+```
+
+### Build and deploy
+
+```bash
+npm run build
+npm run preview
 npm run deploy
 ```
+
+Before production deployment, configure the Worker secrets and Cloudflare Workers Builds settings listed in [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md). Keep the Firebase Hosting workflow manual as a static frontend fallback. It does not restore the Worker API, so it is not a full application rollback.
 
 ---
 *Developed under the guidance of the Founder, Muhammad Amjid, and the Bazar360 Dev Team.*

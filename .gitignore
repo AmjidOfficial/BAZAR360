@@ -111,3 +111,9 @@ database.rules.bak
 .system_generated/
 *.tmp
 *.temp
+
+# Cloudflare local secrets and build cache
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.wrangler/
