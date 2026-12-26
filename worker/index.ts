@@ -74,7 +74,7 @@ function traceAiRequest(
         spans: [{
           traceId,
           spanId,
-          name: "bazar360." + url.pathname.replaceAll("/", ".").replace(/^\\./, ""),
+          name: "bazar360." + url.pathname.replace(/^\//, "").replaceAll("/", "."),
           kind: 2,
           startTimeUnixNano: started.toString(),
           endTimeUnixNano: ended.toString(),
