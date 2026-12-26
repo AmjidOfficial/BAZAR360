@@ -46,9 +46,9 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
     }
     const dealer = dealerDoc.data() as any;
 
-    const dealerName = dealerName || 'Verified Showroom';
+    const dealerName = dealer.name || 'Verified Showroom';
     const title = `${dealerName} - Verified Showroom | Bazar360 Online`;
-    const description = dealer.subtitle || dealer.description || `Browse active pre-owned vehicle stock and contact ${dealer.name} directly on Bazar360.online.`;
+    const description = dealer.subtitle || dealer.description || `Browse active pre-owned vehicle stock and contact ${dealerName} directly on Bazar360.online.`;
     // Showroom shares prioritize Showroom Logo for clear branding preview
     const rawImage = dealer.logoUrl || dealer.logo || dealer.avatarUrl || dealer.coverImage;
     const imageUrl = ensureAbsoluteUrl(rawImage);
@@ -59,7 +59,7 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
         "@context": "https://schema.org",
         "@type": "Organization",
         "@id": `https://bazar360.online/dealers/${dealerId}#organization`,
-        "name": dealer.name,
+        "name": dealerName,
         "url": url,
         "logo": imageUrl,
         "description": description,
@@ -75,7 +75,7 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
         "@context": "https://schema.org",
         "@type": ["AutoDealer", "AutomotiveBusiness", "LocalBusiness"],
         "@id": `https://bazar360.online/dealers/${dealerId}#localbusiness`,
-        "name": dealer.name,
+        "name": dealerName,
         "image": imageUrl,
         "telephone": dealer.phone || dealer.whatsapp || "+92-314-9198403",
         "url": url,
@@ -115,7 +115,7 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
           {
             "@type": "ListItem",
             "position": 3,
-            "name": dealer.name,
+            "name": dealerName,
             "item": url
           }
         ]
@@ -126,18 +126,18 @@ export async function generateDealerSeo(dealerId: string): Promise<string> {
       <title>${escapeHtml(title)}</title>
       <meta name="description" content="${escapeHtml(description)}" />
       <meta property="og:site_name" content="Bazar360 Online" />
-      <meta property="og:title" content="${title}" />
-      <meta property="og:description" content="${description}" />
+      <meta property="og:title" content="${escapeHtml(title)}" />
+      <meta property="og:description" content="${escapeHtml(description)}" />
       <meta property="og:image" content="${escapeHtml(imageUrl)}" />
-      <meta property="og:image:secure_url" content="${imageUrl}" />
+      <meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
       <meta property="og:url" content="${escapeHtml(url)}" />
       <meta property="og:type" content="website" />
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="${title}" />
-      <meta name="twitter:description" content="${description}" />
-      <meta name="twitter:image" content="${imageUrl}" />
+      <meta name="twitter:title" content="${escapeHtml(title)}" />
+      <meta name="twitter:description" content="${escapeHtml(description)}" />
+      <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
       <script type="application/ld+json">${safeJsonLd(jsonLd)}</script>
     `;
   } catch (e) {
@@ -154,9 +154,12 @@ export async function generateVehicleSeo(vehicleId: string): Promise<string> {
     }
     const car = carDoc.data() as any;
 
-    const title = `${escapeHtml(car.make)} ${escapeHtml(car.model)} ${escapeHtml(car.year)} for sale | Bazar360 Online`;
+    const carMake = car.make || "Vehicle";
+    const carModel = car.model || "";
+    const carYear = car.year || "";
+    const title = `${carMake} ${carModel} ${carYear} for sale | Bazar360 Online`;
     const formattedPrice = car.price ? `PKR ${(car.price / 100000).toFixed(1)} Lakh` : 'Inquire Price';
-    const description = `For Sale: ${car.title || `${car.make} ${car.model}`} (${car.year}) - ${formattedPrice}. ${escapeHtml(car.condition || 'Used')} condition. Direct WhatsApp connection on Bazar360.online.`;
+    const description = `For Sale: ${car.title || `${carMake} ${carModel}`} (${carYear}) - ${formattedPrice}. ${car.condition || "Used"} condition. Direct WhatsApp connection on Bazar360.online.`;
     
     // Vehicle shares prioritize Main/Full vehicle picture
     const rawImage = car.imageUrl || (car.images && car.images[0]);
@@ -164,21 +167,21 @@ export async function generateVehicleSeo(vehicleId: string): Promise<string> {
     const url = `https://bazar360.online/vehicle/${vehicleId}`;
 
     return `
-      <title>${title}</title>
-      <meta name="description" content="${description}" />
+      <title>${escapeHtml(title)}</title>
+      <meta name="description" content="${escapeHtml(description)}" />
       <meta property="og:site_name" content="Bazar360 Online" />
-      <meta property="og:title" content="${title}" />
-      <meta property="og:description" content="${description}" />
-      <meta property="og:image" content="${imageUrl}" />
-      <meta property="og:image:secure_url" content="${imageUrl}" />
+      <meta property="og:title" content="${escapeHtml(title)}" />
+      <meta property="og:description" content="${escapeHtml(description)}" />
+      <meta property="og:image" content="${escapeHtml(imageUrl)}" />
+      <meta property="og:image:secure_url" content="${escapeHtml(imageUrl)}" />
       <meta property="og:image:width" content="1200" />
       <meta property="og:image:height" content="630" />
-      <meta property="og:url" content="${url}" />
+      <meta property="og:url" content="${escapeHtml(url)}" />
       <meta property="og:type" content="website" />
       <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content="${title}" />
-      <meta name="twitter:description" content="${description}" />
-      <meta name="twitter:image" content="${imageUrl}" />
+      <meta name="twitter:title" content="${escapeHtml(title)}" />
+      <meta name="twitter:description" content="${escapeHtml(description)}" />
+      <meta name="twitter:image" content="${escapeHtml(imageUrl)}" />
     `;
   } catch (e) {
     console.error('[SEO Generator] Error generating vehicle SEO:', e);
