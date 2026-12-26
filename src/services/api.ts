@@ -76,7 +76,12 @@ export interface ScrapeSocialsResponse {
  * Safely fetches the current Firebase App Check token to protect our local backend.
  */
 async function getAppCheckHeader(): Promise<Record<string, string>> {
-  if (!appCheck) return {};
+  if (!appCheck) {
+    if ((import.meta as any).env?.PROD) {
+      throw new Error('Firebase App Check is not configured. Set VITE_RECAPTCHA_SITE_KEY in the Cloudflare build environment.');
+    }
+    return {};
+  }
   try {
     const appCheckTokenResult = await getToken(appCheck, false);
     return { 'X-Firebase-AppCheck': appCheckTokenResult.token };
