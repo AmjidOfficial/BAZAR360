@@ -9,7 +9,7 @@ type Json = Record<string, any>;
 type QueryFilter = { field: string; op: string; value: any };
 type QueryOrder = { field: string; direction: "ASCENDING" | "DESCENDING" };
 
-const API_KEY = () => process.env.FIREBASE_API_KEY || "";
+const API_KEY = () => process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || "";
 const PROJECT_ID = () => process.env.FIREBASE_PROJECT_ID || "bazar360-2026";
 const DATABASE_ID = () => (globalThis as any).__bazar360DatabaseId || process.env.FIREBASE_DATABASE_ID || "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e";
 const SERVICE_ACCOUNT = () => {
@@ -243,7 +243,10 @@ class QueryReference {
     return next;
   }
   async get(): Promise<QuerySnapshot> {
-    const structuredQuery: Json = { from: [{ collectionId: this.collectionPath.split("/").pop() }] };
+    const pathSegments = this.collectionPath.split("/");
+    const collectionId = pathSegments.pop()!;
+    const parent = `projects/${PROJECT_ID()}/databases/${DATABASE_ID()}/documents${pathSegments.length ? "/" + pathSegments.join("/") : ""}`;
+    const structuredQuery: Json = { from: [{ collectionId }] };
     if (this.filters.length === 1) {
       const filter = this.filters[0];
       const opMap: Record<string, string> = {
@@ -262,7 +265,7 @@ class QueryReference {
     }
     if (this.orders.length) structuredQuery.orderBy = this.orders.map((order) => ({ field: { fieldPath: order.field }, direction: order.direction }));
     if (this.maxResults) structuredQuery.limit = this.maxResults;
-    const result = await firestoreFetch(`projects/${PROJECT_ID()}/databases/${DATABASE_ID()}/documents:runQuery`, {
+    const result = await firestoreFetch(parent + ":runQuery", {
       method: "POST",
       body: JSON.stringify({ structuredQuery })
     });
