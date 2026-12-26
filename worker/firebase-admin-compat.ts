@@ -11,7 +11,7 @@ type QueryOrder = { field: string; direction: "ASCENDING" | "DESCENDING" };
 
 const API_KEY = () => process.env.FIREBASE_API_KEY || "";
 const PROJECT_ID = () => process.env.FIREBASE_PROJECT_ID || "bazar360-2026";
-const DATABASE_ID = () => process.env.FIREBASE_DATABASE_ID || "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e";
+const DATABASE_ID = () => (globalThis as any).__bazar360DatabaseId || process.env.FIREBASE_DATABASE_ID || "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e";
 const SERVICE_ACCOUNT = () => {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured in Cloudflare Worker secrets.");
