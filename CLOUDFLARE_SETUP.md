@@ -10,13 +10,13 @@
 - Gemini and Cloudinary remain external services. Their private credentials are Worker secrets.
 - Metadata-only GenAI request spans are exported through the Cloudflare OTLP binding. Prompt and response content is not recorded.
 
-## Required GitHub Actions secrets
+## GitHub Actions
 
-Add these to **GitHub → Settings → Secrets and variables → Actions**:
+The repository workflow validates pull requests with TypeScript, Vite, and a Wrangler dry run. It does not deploy production. The existing Firebase Hosting workflow remains manual-only for rollback.
 
-- `CLOUDFLARE_API_TOKEN`: token with permission to edit Workers scripts for the target account.
-- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare account ID.
-- Existing Firebase client build secrets: `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, and `RECAPTCHA_SITE_KEY`.
+Keep the existing Firebase client build secrets in **GitHub → Settings → Secrets and variables → Actions**: `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, and `RECAPTCHA_SITE_KEY`.
+
+No Cloudflare API token is needed in GitHub when using Cloudflare Workers Builds.
 
 ## Required Cloudflare Worker secrets
 
@@ -54,9 +54,20 @@ Copy `.dev.vars.example` to `.dev.vars`, fill in the local secret values, and ne
 
 In the Cloudflare dashboard, open the `bazar360` Worker and enable Agent Tracing under Observability settings. The Wrangler config adds the `OTLP` binding. The Worker exports request-level GenAI spans for the marketing, dealer chat, and translation endpoints. These spans contain route, status, model, agent, and conversation metadata only. They do not include user prompts, responses, tokens, or authorization headers.
 
-## Deployment
+## Cloudflare Workers Builds deployment
 
-The `.github/workflows/deploy-cloudflare.yml` workflow validates pull requests and deploys only pushes to `main`. The previous Firebase Hosting workflow is kept as a manual rollback path.
+Use Cloudflare as the single production deploy system:
+
+1. Open **Workers & Pages → bazar360 → Settings → Builds**.
+2. Connect `AmjidOfficial/BAZAR360` if it is not already connected.
+3. Set the production branch to `main`.
+4. Set the root directory to `/`.
+5. Set the build command to `npm run build`.
+6. Set the deploy command to `npx wrangler deploy --config wrangler.jsonc`.
+7. Leave the output directory unset. Wrangler reads `dist/` from `wrangler.jsonc`.
+8. Add the Worker secrets listed above in **Settings → Variables and Secrets**.
+
+Do not also enable a second automatic deployment workflow. GitHub Actions validates pull requests; Cloudflare Workers Builds deploys the main branch. The Firebase Hosting workflow is manual-only for rollback.
 
 Before switching `bazar360.online` to the Worker:
 
