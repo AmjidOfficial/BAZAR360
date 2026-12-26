@@ -158,7 +158,7 @@ async function executeWithRetry<T>(
   }
 }
 
-function workerJsonBodyParser(req: any, res: any, next: any) {
+async function workerJsonBodyParser(req: any, res: any, next: any) {
   const contentType = String(req.headers?.["content-type"] || "").toLowerCase();
   const hasJsonBody = ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
     (contentType.includes("application/json") || contentType.includes("+json"));
@@ -169,6 +169,22 @@ function workerJsonBodyParser(req: any, res: any, next: any) {
   }
 
   const maxBytes = 25 * 1024 * 1024;
+
+  // Cloudflare Worker requests use the native Fetch API body stream.
+  if (req.rawRequest instanceof Request) {
+    try {
+      const text = await req.rawRequest.text();
+      if (new TextEncoder().encode(text).byteLength > maxBytes) {
+        return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+      }
+      req.body = text ? JSON.parse(text) : {};
+      return next();
+    } catch {
+      return res.status(400).json({ success: false, error: "Request body contains invalid JSON." });
+    }
+  }
+
+  // Local Express development uses Node's IncomingMessage stream.
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
   let tooLarge = false;
