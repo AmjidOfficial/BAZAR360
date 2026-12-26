@@ -1,5 +1,4 @@
 import dotenv from "dotenv";
-import express from "express";
 import { createServer as createViteServer } from "vite";
 import { createApp } from "./server";
 
