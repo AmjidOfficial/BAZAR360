@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "bazar360",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-12-26",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env"
+  ],
+  "upload_source_maps": true,
+  "vars": {
+    "NODE_ENV": "production",
+    "CLOUDFLARE_WORKER": "true",
+    "FIREBASE_PROJECT_ID": "bazar360-2026",
+    "FIREBASE_DATABASE_ID": "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e",
+    "FIREBASE_API_KEY": "AIzaSyDo9wcKNIOnwoCbWdXDkX3ESVEwyzgXi0I",
+    "VITE_CLOUDINARY_CLOUD_NAME": "me634xd0",
+    "VITE_CLOUDINARY_UPLOAD_PRESET": "bazar360_upload",
+    "VITE_CLOUDINARY_API_KEY": "165721653511945"
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/robots.txt",
+      "/sitemap.xml"
+    ]
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+  "otlp": {
+    "binding": "OTLP"
+  }
+}
