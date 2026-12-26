@@ -205,7 +205,7 @@ VITE_CLOUDINARY_UPLOAD_PRESET=<Cloudinary upload preset>
 
 - **Host**: Cloudflare Worker `bazar360`, with Workers Static Assets serving `dist/`.
 - **Build**: `npm run build` → Vite builds the React SPA. Wrangler bundles `worker/index.ts` and the Express API at deploy time.
-- **CI**: `.github/workflows/deploy-cloudflare.yml` validates pull requests and deploys pushes to `main` using Cloudflare API credentials.
+- **CI**: `.github/workflows/firebase-deploy.yml` validates pull requests; Cloudflare Workers Builds deploys pushes to `main`.
 - **Firebase Hosting**: `.github/workflows/firebase-deploy.yml` is manual-only and retained as a rollback path. Do not re-enable automatic Firebase Hosting deploys while Cloudflare is production.
 - **Worker secrets**: `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT_JSON`, and `CLOUDINARY_API_SECRET` must be configured in Cloudflare. See [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md).
 - **Static routing**: `wrangler.jsonc` binds `./dist` to `ASSETS` and uses SPA fallback. API, health, robots, and sitemap paths run through the Worker.
