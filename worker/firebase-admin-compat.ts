@@ -5,6 +5,8 @@
  * Workers. This adapter uses Firebase Auth and Firestore REST APIs instead.
  * It intentionally implements only the methods used by server.ts.
  */
+import { getRuntimeEnv } from "./env";
+
 type Json = Record<string, any>;
 type QueryFilter = { field: string; op: string; value: any };
 type QueryOrder = { field: string; direction: "ASCENDING" | "DESCENDING" };
