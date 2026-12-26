@@ -120,7 +120,7 @@ npm run preview
 npm run deploy
 ```
 
-Before production deployment, configure the Worker secrets and Cloudflare Workers Builds settings listed in [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md). Keep the Firebase Hosting workflow manual as a rollback path until the Worker and custom domain pass the production checks.
+Before production deployment, configure the Worker secrets and Cloudflare Workers Builds settings listed in [CLOUDFLARE_SETUP.md](./CLOUDFLARE_SETUP.md). Keep the Firebase Hosting workflow manual as a static frontend fallback. It does not restore the Worker API, so it is not a full application rollback.
 
 ---
 *Developed under the guidance of the Founder, Muhammad Amjid, and the Bazar360 Dev Team.*
