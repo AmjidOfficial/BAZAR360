@@ -337,17 +337,91 @@ export function getAuth(): any {
   };
 }
 
+let cachedAppCheckKeys: { keys: Json[]; expiresAt: number } | null = null;
+
+function decodeBase64UrlJson(part: string): Json {
+  const normalized = part.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return JSON.parse(atob(padded));
+}
+
+async function getAppCheckJwks(): Promise<Json[]> {
+  if (cachedAppCheckKeys && cachedAppCheckKeys.expiresAt > Date.now()) {
+    return cachedAppCheckKeys.keys;
+  }
+  const response = await fetch("https://firebaseappcheck.googleapis.com/v1/jwks", {
+    headers: { Accept: "application/json" }
+  });
+  if (!response.ok) throw new Error("Unable to fetch Firebase App Check public keys.");
+  const body = await response.json() as { keys: Json[] };
+  cachedAppCheckKeys = {
+    keys: body.keys || [],
+    // Firebase rotates these keys infrequently. Refresh at least every six hours.
+    expiresAt: Date.now() + 6 * 60 * 60 * 1000
+  };
+  return cachedAppCheckKeys.keys;
+}
+
 export function getAppCheck(): any {
   return {
     async verifyToken(token: string) {
-      const accessToken = await googleAccessToken();
-      const response = await fetch(`https://firebaseappcheck.googleapis.com/v1/projects/${PROJECT_ID()}:verifyAppCheckToken`, {
-        method: "POST",
-        headers: { Authorization: "Bearer " + accessToken, "Content-Type": "application/json" },
-        body: JSON.stringify({ appCheckToken: token })
-      });
-      if (!response.ok) throw new Error("Firebase App Check verification failed.");
-      return response.json();
+      const parts = token.split(".");
+      if (parts.length !== 3) throw new Error("Malformed Firebase App Check token.");
+
+      const header = decodeBase64UrlJson(parts[0]);
+      const claims = decodeBase64UrlJson(parts[1]);
+      if (header.alg !== "RS256" || header.typ !== "JWT" || typeof header.kid !== "string") {
+        throw new Error("Unsupported Firebase App Check token header.");
+      }
+
+      const jwk = (await getAppCheckJwks()).find((key) => key.kid === header.kid);
+      if (!jwk) {
+        cachedAppCheckKeys = null;
+        throw new Error("Unknown Firebase App Check signing key.");
+      }
+
+      const publicKey = await crypto.subtle.importKey(
+        "jwk",
+        jwk as JsonWebKey,
+        { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+        false,
+        ["verify"]
+      );
+      const signature = parts[2].replace(/-/g, "+").replace(/_/g, "/");
+      const paddedSignature = signature + "=".repeat((4 - signature.length % 4) % 4);
+      const signatureBytes = Uint8Array.from(atob(paddedSignature), (char) => char.charCodeAt(0));
+      const validSignature = await crypto.subtle.verify(
+        "RSASSA-PKCS1-v1_5",
+        publicKey,
+        signatureBytes,
+        new TextEncoder().encode(parts[0] + "." + parts[1])
+      );
+      if (!validSignature) throw new Error("Invalid Firebase App Check token signature.");
+
+      const projectNumber = process.env.FIREBASE_PROJECT_NUMBER || "396120823798";
+      const expectedIssuer = "https://firebaseappcheck.googleapis.com/" + projectNumber;
+      const expectedAudience = "projects/" + projectNumber;
+      const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
+      const now = Math.floor(Date.now() / 1000);
+
+      if (claims.iss !== expectedIssuer) throw new Error("Invalid Firebase App Check token issuer.");
+      if (!audience.includes(expectedAudience)) throw new Error("Invalid Firebase App Check token audience.");
+      if (typeof claims.exp !== "number" || claims.exp <= now) throw new Error("Expired Firebase App Check token.");
+      if (typeof claims.iat !== "number" || claims.iat > now + 300) throw new Error("Invalid Firebase App Check token issue time.");
+      if (typeof claims.sub !== "string" || !claims.sub) throw new Error("Missing Firebase App Check app ID.");
+
+      const expectedAppId = process.env.FIREBASE_APP_ID;
+      if (expectedAppId && claims.sub !== expectedAppId) {
+        throw new Error("Firebase App Check token belongs to an unapproved app.");
+      }
+
+      return {
+        appId: claims.sub,
+        sub: claims.sub,
+        issuer: claims.iss,
+        audience,
+        ...claims
+      };
     }
   };
 }
