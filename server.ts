@@ -176,11 +176,37 @@ async function workerJsonBodyParser(req: any, res: any, next: any) {
 
   // Cloudflare Worker requests use the native Fetch API body stream.
   if (req.rawRequest instanceof Request) {
+    const declaredLength = Number(req.rawRequest.headers.get("content-length") || 0);
+    if (declaredLength > maxBytes) {
+      return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+    }
+
     try {
-      const text = await req.rawRequest.text();
-      if (new TextEncoder().encode(text).byteLength > maxBytes) {
-        return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+      const reader = req.rawRequest.body?.getReader();
+      const chunks: Uint8Array[] = [];
+      let totalBytes = 0;
+
+      if (reader) {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > maxBytes) {
+            await reader.cancel();
+            return res.status(413).json({ success: false, error: "Request body exceeds the 25 MB limit." });
+          }
+          chunks.push(value);
+        }
       }
+
+      const body = new Uint8Array(totalBytes);
+      let offset = 0;
+      for (const chunk of chunks) {
+        body.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+
+      const text = new TextDecoder().decode(body);
       req.body = text ? JSON.parse(text) : {};
       return next();
     } catch {
