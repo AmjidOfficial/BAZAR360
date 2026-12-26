@@ -2,6 +2,7 @@ import express from "express";
 import { GoogleGenAI, Type } from "@google/genai";
 import { getApps, initializeApp, getApp, getAppCheck, getAuth, getFirestore, FieldValue } from "./worker/firebase-admin-compat";
 import firebaseConfig from "./firebase-applet-config.json";
+import { getRuntimeEnv } from "./worker/env";
 
 
 // Server-side source of truth for administrator identity. Mirrors src/lib/permissions.ts.
