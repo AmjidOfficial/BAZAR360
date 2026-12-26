@@ -1202,8 +1202,8 @@ Your task is to translate any incoming text block beautifully and accurately int
         }
 
         if (metaTags) {
-          html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "");
-          html = html.replace("</head>", metaTags + "\\n</head>");
+          html = html.replace(/<title>[\s\S]*?<\/title>/i, "");
+          html = html.replace("</head>", metaTags + "\n</head>");
         }
 
         return res
