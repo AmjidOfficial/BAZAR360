@@ -12,7 +12,7 @@
 
 ## GitHub Actions
 
-The repository workflow validates pull requests with TypeScript, Vite, and a Wrangler dry run. It does not deploy production. The existing Firebase Hosting workflow remains manual-only for rollback.
+The repository workflow validates pull requests with TypeScript, Vite, and a Wrangler dry run. It does not deploy production. The existing Firebase Hosting workflow remains manual-only as a static frontend fallback.
 
 Keep the existing Firebase client build secrets in **GitHub → Settings → Secrets and variables → Actions**: `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_APP_ID`, and `RECAPTCHA_SITE_KEY`.
 
@@ -63,7 +63,7 @@ Use Cloudflare as the single production deploy system:
 3. Set the production branch to `main`.
 4. Set the root directory to `/`.
 5. Set the build command to `npm run build`.
-6. Set the deploy command to `npx wrangler deploy --config wrangler.jsonc`.
+6. Set the deploy command to `npm run deploy`. This pins Wrangler to the version required for OTLP tracing.
 7. Leave the output directory unset. Wrangler reads `dist/` from `wrangler.jsonc`.
 8. Add the Worker secrets listed above in **Settings → Variables and Secrets**.
 9. Add the build-time variable `VITE_RECAPTCHA_SITE_KEY` under the Workers Builds environment variables. This is required to initialize Firebase App Check in the browser. Without it, production API calls fail closed. If you change Cloudinary's public configuration, also set `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, and `VITE_CLOUDINARY_API_KEY` as build variables.
@@ -73,7 +73,7 @@ Do not also enable a second automatic deployment workflow. GitHub Actions valida
 Before switching `bazar360.online` to the Worker:
 
 1. Add the required Worker secrets.
-2. Confirm the GitHub Actions secrets are present.
+2. Confirm `VITE_RECAPTCHA_SITE_KEY` is set in the Cloudflare Workers Builds production environment.
 3. Deploy and test the `workers.dev` hostname first.
 4. Test login, registration, Firestore reads/writes, AI endpoints, Cloudinary deletion, feed actions, and sitemap output.
 5. Add `bazar360.online` as a Worker Custom Domain only after those tests pass.
