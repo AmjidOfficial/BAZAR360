@@ -211,10 +211,9 @@ function workerJsonBodyParser(req: any, res: any, next: any) {
 export async function createApp(options: { assets?: { fetch(request: Request): Promise<Response> } } = {}) {
   const app = express();
 
-  app.use(workerJsonBodyParser);
-
-  // Protect all API endpoints with Firebase App Check
+  // Protect API traffic before reading request bodies.
   app.use("/api", appCheckVerification);
+  app.use(workerJsonBodyParser);
 
   // API 1: AI Marketing Listing Engine
   app.post("/api/ai/marketing-engine", async (req, res) => {
