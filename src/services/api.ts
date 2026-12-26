@@ -87,6 +87,7 @@ async function getAppCheckHeader(): Promise<Record<string, string>> {
     return { 'X-Firebase-AppCheck': appCheckTokenResult.token };
   } catch (error) {
     console.warn('[App Check] Failed to retrieve App Check token:', error);
+    if ((import.meta as any).env?.PROD) throw error;
     return {};
   }
 }
