@@ -30,7 +30,7 @@ npx wrangler secret put CLOUDINARY_API_SECRET
 
 For `FIREBASE_SERVICE_ACCOUNT_JSON`, paste the full JSON key for a dedicated Firebase service account. Grant it the minimum IAM permissions needed for Firestore data access (for example, `roles/datastore.user`) and Firebase Authentication user updates (the `firebaseauth.users.update` permission, typically through `roles/firebaseauth.admin`). App Check tokens are verified locally against Firebase's rotating public keys, so no App Check Admin permission is needed. Do not commit the JSON key to GitHub.
 
-The public Firebase Web API key is configured as `FIREBASE_API_KEY` in `wrangler.jsonc`. This is a client identifier, not a private service-account credential.
+The public Firebase Web API key is configured as `FIREBASE_API_KEY` in `wrangler.jsonc`. This is a client identifier, not a private service-account credential. The current App Check allowlist is `FIREBASE_APP_ID`; when adding native apps, set `FIREBASE_APP_IDS` to a comma-separated list of approved Firebase app IDs.
 
 ## Local development
 
@@ -66,7 +66,7 @@ Use Cloudflare as the single production deploy system:
 6. Set the deploy command to `npm run deploy`. This pins Wrangler to the version required for OTLP tracing.
 7. Leave the output directory unset. Wrangler reads `dist/` from `wrangler.jsonc`.
 8. Add the Worker secrets listed above in **Settings → Variables and Secrets**.
-9. Add the build-time variable `VITE_RECAPTCHA_SITE_KEY` under the Workers Builds environment variables. This is required to initialize Firebase App Check in the browser. Without it, production API calls fail closed. If you change Cloudinary's public configuration, also set `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, and `VITE_CLOUDINARY_API_KEY` as build variables.
+9. Add the build-time variable `VITE_RECAPTCHA_SITE_KEY` under the Workers Builds environment variables. This is required to initialize Firebase App Check in the browser. Make sure the reCAPTCHA key allows both the temporary `workers.dev` test hostname and `bazar360.online`. Without the site key, production API calls fail closed. If you change Cloudinary's public configuration, also set `VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, and `VITE_CLOUDINARY_API_KEY` as build variables.
 
 Do not also enable a second automatic deployment workflow. GitHub Actions validates pull requests; Cloudflare Workers Builds deploys the main branch. The Firebase Hosting workflow is manual-only for a static frontend fallback. It does not restore the Worker API, so do not treat it as a full application rollback.
 
