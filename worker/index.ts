@@ -1,8 +1,9 @@
 import { createServer } from "node:http";
 import { handleAsNodeRequest } from "cloudflare:node";
+import { env as workerEnv } from "cloudflare:workers";
 import { createApp } from "../server";
 
-const app = await createApp();
+const app = await createApp({ assets: workerEnv.ASSETS });
 const server = createServer(app);
 server.listen(8787);
 
@@ -108,6 +109,9 @@ export default {
 
     const shouldUseExpress =
       url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/dealers/") ||
+      url.pathname.startsWith("/showroom/") ||
+      url.pathname.startsWith("/vehicle/") ||
       url.pathname === "/robots.txt" ||
       url.pathname === "/sitemap.xml";
 
