@@ -462,8 +462,11 @@ export function getAppCheck(): any {
       if (typeof claims.iat !== "number" || claims.iat > now + 300) throw new Error("Invalid Firebase App Check token issue time.");
       if (typeof claims.sub !== "string" || !claims.sub) throw new Error("Missing Firebase App Check app ID.");
 
-      const expectedAppId = process.env.FIREBASE_APP_ID;
-      if (expectedAppId && claims.sub !== expectedAppId) {
+      const allowedAppIds = (process.env.FIREBASE_APP_IDS || process.env.FIREBASE_APP_ID || "")
+        .split(",")
+        .map((appId) => appId.trim())
+        .filter(Boolean);
+      if (allowedAppIds.length && !allowedAppIds.includes(claims.sub)) {
         throw new Error("Firebase App Check token belongs to an unapproved app.");
       }
 
