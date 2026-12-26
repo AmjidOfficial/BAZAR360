@@ -8,10 +8,10 @@
     "dev": "tsx dev-server.ts",
     "build": "vite build",
     "build:gh-pages": "cross-env GH_PAGES=true vite build",
-    "deploy": "npx wrangler@4.172.0 deploy",
+    "deploy": "npx wrangler@4.177.0 deploy",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "preview": "npx wrangler@4.172.0 dev",
+    "preview": "npx wrangler@4.177.0 dev",
     "deploy:gh-pages": "gh-pages -d dist"
   },
   "dependencies": {
