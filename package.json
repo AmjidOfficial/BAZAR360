@@ -5,14 +5,14 @@
   "type": "module",
   "homepage": "https://bazar360.online",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "cross-env GH_PAGES=true vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs",
+    "dev": "tsx dev-server.ts",
+    "build": "vite build",
     "build:gh-pages": "cross-env GH_PAGES=true vite build",
-    "predeploy": "npm run build:gh-pages",
-    "deploy": "gh-pages -d dist",
-    "start": "node dist/server.cjs",
+    "deploy": "npx wrangler@4.172.0 deploy",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "preview": "npx wrangler@4.172.0 dev",
+    "deploy:gh-pages": "gh-pages -d dist"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
