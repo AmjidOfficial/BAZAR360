@@ -45,7 +45,7 @@ To run the Worker locally:
 
 ```bash
 npm run build
-npx wrangler@4.172.0 dev
+npx wrangler@4.177.0 dev
 ```
 
 Copy `.dev.vars.example` to `.dev.vars`, fill in the local secret values, and never commit the real file.
