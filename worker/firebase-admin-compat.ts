@@ -9,11 +9,11 @@ type Json = Record<string, any>;
 type QueryFilter = { field: string; op: string; value: any };
 type QueryOrder = { field: string; direction: "ASCENDING" | "DESCENDING" };
 
-const API_KEY = () => process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY || "";
-const PROJECT_ID = () => process.env.FIREBASE_PROJECT_ID || "bazar360-2026";
-const DATABASE_ID = () => (globalThis as any).__bazar360DatabaseId || process.env.FIREBASE_DATABASE_ID || "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e";
+const API_KEY = () => getRuntimeEnv("FIREBASE_API_KEY") || getRuntimeEnv("VITE_FIREBASE_API_KEY") || "";
+const PROJECT_ID = () => getRuntimeEnv("FIREBASE_PROJECT_ID") || "bazar360-2026";
+const DATABASE_ID = () => (globalThis as any).__bazar360DatabaseId || getRuntimeEnv("FIREBASE_DATABASE_ID") || "ai-studio-bazar360online-90162156-c190-465e-a44d-d2853657a61e";
 const SERVICE_ACCOUNT = () => {
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  const raw = getRuntimeEnv("FIREBASE_SERVICE_ACCOUNT_JSON");
   if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured in Cloudflare Worker secrets.");
   const account = JSON.parse(raw) as { client_email: string; private_key: string; project_id?: string };
   if (!account.client_email || !account.private_key) {
@@ -450,7 +450,7 @@ export function getAppCheck(): any {
       );
       if (!validSignature) throw new Error("Invalid Firebase App Check token signature.");
 
-      const projectNumber = process.env.FIREBASE_PROJECT_NUMBER || "396120823798";
+      const projectNumber = getRuntimeEnv("FIREBASE_PROJECT_NUMBER") || "396120823798";
       const expectedIssuer = "https://firebaseappcheck.googleapis.com/" + projectNumber;
       const expectedAudience = "projects/" + projectNumber;
       const audience = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
@@ -462,7 +462,7 @@ export function getAppCheck(): any {
       if (typeof claims.iat !== "number" || claims.iat > now + 300) throw new Error("Invalid Firebase App Check token issue time.");
       if (typeof claims.sub !== "string" || !claims.sub) throw new Error("Missing Firebase App Check app ID.");
 
-      const allowedAppIds = (process.env.FIREBASE_APP_IDS || process.env.FIREBASE_APP_ID || "")
+      const allowedAppIds = (getRuntimeEnv("FIREBASE_APP_IDS") || getRuntimeEnv("FIREBASE_APP_ID") || "")
         .split(",")
         .map((appId) => appId.trim())
         .filter(Boolean);
