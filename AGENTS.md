@@ -72,7 +72,7 @@ interface ViewProps {
 
 ### Backend (`server.ts` + Cloudflare Worker)
 
-`server.ts` exports the Express API through `createApp()`. Local development attaches Vite in `dev-server.ts`. Production runs the same API and dynamic dealer/vehicle SEO routes through `worker/index.ts` using Cloudflare's Node HTTP bridge, while Workers Static Assets serves the React SPA.
+`server.ts` exports the Express API through `createApp()`. Local development attaches Vite in `dev-server.ts`. Production runs the API and dynamic dealer/vehicle SEO routes through the Worker-native router in `worker/index.ts`, while Workers Static Assets serves the React SPA. Wrangler aliases Express to `worker/express-stub.ts`; local Node development still uses the real Express package.
 
 Server-side Firebase calls use `worker/firebase-admin-compat.ts`, which calls Firebase Auth and Firestore REST APIs. Do not re-introduce the official `firebase-admin` SDK into the Worker bundle: its Firestore transport depends on gRPC, which is not available in Workers.
 
