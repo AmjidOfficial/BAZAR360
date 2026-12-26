@@ -158,7 +158,7 @@ async function executeWithRetry<T>(
   }
 }
 
-export async function createApp() {
+export async function createApp(options: { assets?: { fetch(request: Request): Promise<Response> } } = {}) {
   const app = express();
 
   app.use(express.json({ limit: '25mb' }));
@@ -1180,6 +1180,51 @@ Your task is to translate any incoming text block beautifully and accurately int
       res.status(500).json({ success: false, error: error.message });
     }
   });
+
+  // Dynamic social-preview HTML for dealer and vehicle share links.
+  // Static assets still come from the Workers ASSETS binding.
+  if (options.assets) {
+    const sendSeoPage = async (entityId: string, kind: "dealer" | "vehicle", res: express.Response) => {
+      try {
+        const assetResponse = await options.assets!.fetch(new Request("https://bazar360.online/index.html"));
+        if (!assetResponse.ok) {
+          return res.status(503).send("Bazar360 page is temporarily unavailable.");
+        }
+
+        let html = await assetResponse.text();
+        let metaTags = "";
+        if (kind === "dealer") {
+          const { generateDealerSeo } = await import("./src/lib/seoGenerator");
+          metaTags = await generateDealerSeo(entityId);
+        } else {
+          const { generateVehicleSeo } = await import("./src/lib/seoGenerator");
+          metaTags = await generateVehicleSeo(entityId);
+        }
+
+        if (metaTags) {
+          html = html.replace(/<title>[\\s\\S]*?<\\/title>/i, "");
+          html = html.replace("</head>", metaTags + "\\n</head>");
+        }
+
+        return res
+          .status(200)
+          .set("Content-Type", "text/html; charset=utf-8")
+          .set("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
+          .send(html);
+      } catch (error) {
+        console.error("[SEO] Failed to render share page:", error);
+        return res.status(500).send("Unable to render this page right now.");
+      }
+    };
+
+    app.get(["/dealers/:entityId", "/showroom/:entityId"], async (req, res) => {
+      return sendSeoPage(req.params.entityId, "dealer", res);
+    });
+
+    app.get("/vehicle/:entityId", async (req, res) => {
+      return sendSeoPage(req.params.entityId, "vehicle", res);
+    });
+  }
 
   return app;
 }
