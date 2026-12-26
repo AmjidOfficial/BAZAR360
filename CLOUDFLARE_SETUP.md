@@ -48,7 +48,11 @@ npm run build
 npx wrangler@4.172.0 dev
 ```
 
-Create a local `.dev.vars` file for Worker-only secrets. Never commit it.
+Copy `.dev.vars.example` to `.dev.vars`, fill in the local secret values, and never commit the real file.
+
+## Tracing setup
+
+In the Cloudflare dashboard, open the `bazar360` Worker and enable Agent Tracing under Observability settings. The Wrangler config adds the `OTLP` binding. The Worker exports request-level GenAI spans for the marketing, dealer chat, and translation endpoints. These spans contain route, status, model, agent, and conversation metadata only. They do not include user prompts, responses, tokens, or authorization headers.
 
 ## Deployment
 
